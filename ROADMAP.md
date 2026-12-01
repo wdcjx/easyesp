@@ -237,3 +237,11 @@
 | production-flash-pack.md（第 31 份） | 量产烧录分发包解剖（二进制验尸+教程转写+FDT 配置实证）：合并全镜像布局（0x0 bootloader/0x8000 分区表/0xe000 otadata/0x10000 app+esp_app_desc 读出版本链 v4.4.2-dirty）；量产最小分区表（nvs+phy_init+factory 1MB 无 OTA）；**C3 GPIO11=VDD_SPI 的 eFuse 解锁**（VDD_SPI_AS_GPIO 1，不可逆，功放 LDO 场景）；FDT 3.9.3 量产事实（8 串口批烧/EFUSE CHECK 停线/keep 语义/JEDEC id 对号 W25Q32=W25Q64）；产线 SOP 模板（DTR+RTS 笔误实证/电池板保持供电排针/负极排针接地）；三份真实烧录日志（两 MAC 两片型） | bin 逐字节验尸+docx 转写，未上板复测 |
 | 坑 216–223（量产烧录/分发类） | 8 条：GPIO11 VDD_SPI 职责/efuse 不可逆三查/合并镜像与 FDT keep 语义/DTR-DTS 笔误/最小分区无升级通道/FDT 日志审计/电池设备供电保持/波特率产线取舍 | 源包证据齐全，未复测 |
 | 收口 | SKILL（描述+量产烧录分发域+31 份/223 条+触发词 烧录工具/FDT/efuse/VDD_SPI/GPIO11+路由+导航表+资源表）/README（十八份/223 条/31 份/能力行/details）/quickref §9.17（8 行）/ROADMAP 本表 | ci_check 全绿 |
+
+## 已沉淀（第二十三轮：SPI 屏驱动配方——五工程屏事实聚合）
+
+| 产物 | 说明 | 验证状态 |
+|---|---|---|
+| display-recipes.md（第 32 份） | 聚合档：四款屏对照表（ILI9341/ST7789/ST7735S/GC9A01）；通用初始化完整代码（IDF 新驱动，含背光 LEDC fade 防白闪）；三层初始化方法论（retro-go）；命令差异表（反色/偏移/gamma 厂家定制）；高帧率三件套（事务队列+DMA 池+脏行 checksum+单帧队列背压）；颜色与字节序四步排障树；驱动路线选择（手写/esp_lcd/TFT_eSPI/LovyanGFX）；LVGL 对接（引用 lvgl-knob） | 文档对齐（库内 5 工程事实聚合+官方文档），未逐款复测 |
+| 坑 224–226（SPI 屏驱动类） | 3 条：224 ST7789 小尺寸窗口固定偏移/225 BGR 位与字节序双重换位排障树/226 80MHz 走线质量上限（esplay-s3 80M vs devkit-c 40M 实证） | 文档对齐级，未复测 |
+| 收口 | SKILL（描述+SPI 屏配方域+32 份/226 条+触发词 ST7735/点屏/花屏/esp_lcd 等+路由+导航表+实测声明 13 份文档对齐+资源表）/README（32 份/226 条/能力行/details）/quickref §9.18（3 行）+指针行/ROADMAP 本表 | ci_check 全绿 |
