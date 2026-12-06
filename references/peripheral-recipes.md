@@ -204,6 +204,8 @@ void ws2812_set(uint8_t r, uint8_t g, uint8_t b) {
 
 坑：RMT 硬件时序，勿位 banging；结构体字段随 led_strip 版本（2.x/3.x）有异，以组件官方文档为准；WS2812 阈值 0.7×VDD，5V 供电 3.3V 直驱临界（经验值），加电平转换稳妥；多灯串联 max_leds=链长。Arduino：`neopixelWrite(pin,r,g,b)` 或 Adafruit_NeoPixel。
 
+**为什么是 RMT（无 RMT 的 MCU 怎么办）**：WS2812 每位是一个 1.25µs 窗口内的脉宽——1 码约 0.8µs 高、0 码约 0.35µs 高，误差窗口极窄，位 banging 需关中断精确延时。ESP32 的 RMT 是专为这类「符号序列→波形」设计的硬件发射器，led_strip 组件把颜色翻译成 RMT 符号即可。无 RMT 的 MCU（如 STM32F1）社区通用解法是**PWM CCR 码流法**：定时器跑在固定频率（如 720kHz），把每个 WS2812 位预翻译成该频率下的 CCR 计数值——例如一份实测参数 `ONE_PULSE=59 / ZERO_PULSE=29`（计数），DMA 把 `uint16_t` 数组整帧搬运到 CCR 寄存器，帧尾追加一段全零计数（≥50µs RESET 锁存）。两法对照着读能解释 ESP32 上为什么正解是 RMT：时序窗口的计算交给外设硬件，CPU 只填缓冲。若在 ESP32 上手写此法（MCPWM/LEDC+DMA）属于自造轮子——除非 RMT 通道耗尽（每通道独立灯带场景），否则一律用 led_strip。
+
 ## 9. NVS 参数掉电保存
 
 ```
