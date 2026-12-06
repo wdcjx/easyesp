@@ -444,4 +444,18 @@ void i2c_bus_recover(gpio_num_t scl, gpio_num_t sda) {
 | 249 | 【文案】配置页显示 AP 名与实际热点名不符（"SMS-Pager" vs "EDA-Pager"） | `showConfigInfo` 硬编码字符串，未引用 `AP_SSID` 常量——复制粘贴化石 | 显示文案一律引用配置常量；跨文件同名信息单一事实源 |
 | 250 | 【API】蜂鸣器变调偶发卡顿/编译警告 legacy | 每次 `speak()` 都 `ledcSetup` 重配通道+改频率（重复初始化），`noTone` 与 LEDC 混用；均为 arduino-esp32 2.x legacy API（3.x 已弃用，对照 #214） | 通道初始化一次，变调用 `ledcWriteTone(channel, freq)`；3.x 迁移 `ledcAttach` 新 API |
 
+## 消费云控/巴法云类（251–256）
+
+> 源自 esp_usb_hub ESP32-C3 巴法云 USB 智能开关（4 路 GPIO 通断+SK6812+SmartConfig；上板状态未知，代码精读实锤）。
+
+| 编号 | 症状 | 根因 | 修法 |
+|---|---|---|---|
+| 251 | 【MQTT】杂散主题/空消息随机开关端口；保留的空 retained 消息一上线就触发 | 下行解析 `strncmp(event->topic, mqtt_topics[i], event->topic_len)` 只比较收到长度：短主题共享前缀即误命中；`strncmp(event->data, "on", event->data_len)` 在 `data_len==0` 时恒等于 0——空载荷=ON | 主题匹配先比长度：`event->topic_len == strlen(topic) && memcmp(...)==0`；载荷判 `data_len==2` 再比；>1KB 分片载荷按 current_data_offset 拼装（对照 #142） |
+| 252 | 【安全】固件镜像泄露即可被任何人控制设备 | 巴法云私钥走 Kconfig 编译期烘焙（`CONFIG_BEMFA_MQTT_CLIENT_ID`）进 flash 明文 | 私钥运行期注入（配网页/NV
+S），量产一机一密；镜像内不留凭据 |
+| 253 | 【安全】云链路被嗅探即私钥暴露（无用户名密码可换） | 巴法云 9501 明文 TCP MQTT，私钥即 client_id 单一凭据，无 TLS | 可用 8883 TLS 口（以巴法文档为准）；或换自建 broker+用户名密码双凭据 |
+| 254 | 【并发】指示灯偶发错闪/选中态残留 | button 回调（组件任务）与 led_flash_task 共写 `current_selection/is_selected/is_flashing` 无锁，双核 C3 可真并发 | 灯任务唯一写者：回调只投递事件；或状态用原子/互斥 |
+| 255 | 【安全】量产日志串口里直接看到用户家庭 WiFi 密码 | `SC_EVENT_GOT_SSID_PSWD` 里 `ESP_LOGI("SSID:%s PASSWORD:%s")` 明文打印凭据 | 配网凭据永不入日志；调试期打印也用掩码 |
+| 256 | 【配网】ESPTOUCH 配不上/代码里 V2 分支永不触发 | `esp_smartconfig_set_type(SC_TYPE_ESPTOUCH)`（V1）却保留 `SC_TYPE_ESPTOUCH_V2` 的 rvd_data 处理——半迁移状态；V1 手机端生态现状以官方文档为准 | 明确用 V2（`SC_TYPE_ESPTOUCH_V2`+esptouch-v2 App）或换 BLE 配网；删死分支 |
+
 使用约定：新坑追加编号＋症状原文，标注「未实测/已实测」；实测后把「以官方文档为准」替换为实测值。
