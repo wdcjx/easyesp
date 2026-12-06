@@ -1,6 +1,6 @@
 # ROADMAP — easyesp 沉淀进度
 
-> 状态：文档对齐沉淀（未上板实测；API 对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档；含《ESP32 软件开发避坑手册（量产级）》文档沉淀）**＋** 实战工程沉淀（BLE HID / 实时控制 / IoT 网关 / 语音 AI 助手（xiaozhi） / MAX30102 心率血氧 / 电机控制与 CAN（FOC 轮腿） / Mind+ 教育机器人（瑞龙 ESP32-E） / MicroPython 商用环境控制器（env-controller） / RS-485 Modbus RTU 主机（tiny485-mbrtu） / BLE+微信小程序外设（cw_esp32_ble_weapp） / POV 裸眼 3D 风扇屏（3-d-bare-eye-fan-screen） / ESP32-CAM 双机智能小车（stm32-car-project） / Wi-Fi NAT 中继路由（esp32s3-wifi-relay） / IoT 浇水控制器（esp32-watering） / ESP-IDF 摄像头图传（esp-idf-camera） / 力反馈旋钮（super_knob） / 多 App 模拟器掌机（retro-go on ESP32-S3） / 量产烧录分发包（ESP32-C3 无线音频收发器） / 写字机器人闭环运动平台（3-DIM-Motion-Platform-ESP32）十九份文档与坑清单 #36–81、#94–223、#227–238，源自已上板运行的源工程，转写未二次复测；另 SPI 屏驱动配方为库内五工程屏事实聚合，坑 #224–226）。
+> 状态：文档对齐沉淀（未上板实测；API 对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档；含《ESP32 软件开发避坑手册（量产级）》文档沉淀）**＋** 实战工程沉淀（BLE HID / 实时控制 / IoT 网关 / 语音 AI 助手（xiaozhi） / MAX30102 心率血氧 / 电机控制与 CAN（FOC 轮腿） / Mind+ 教育机器人（瑞龙 ESP32-E） / MicroPython 商用环境控制器（env-controller） / RS-485 Modbus RTU 主机（tiny485-mbrtu） / BLE+微信小程序外设（cw_esp32_ble_weapp） / POV 裸眼 3D 风扇屏（3-d-bare-eye-fan-screen） / ESP32-CAM 双机智能小车（stm32-car-project） / Wi-Fi NAT 中继路由（esp32s3-wifi-relay） / IoT 浇水控制器（esp32-watering） / ESP-IDF 摄像头图传（esp-idf-camera） / 力反馈旋钮（super_knob） / 多 App 模拟器掌机（retro-go on ESP32-S3） / 量产烧录分发包（ESP32-C3 无线音频收发器） / 写字机器人闭环运动平台（3-DIM-Motion-Platform-ESP32）/ LTE 短信寻呼机（EDA-Pager）二十份文档与坑清单 #36–81、#94–223、#227–250，源自已上板运行的源工程，转写未二次复测；另 SPI 屏驱动配方为库内五工程屏事实聚合，坑 #224–226）。
 
 ## 已沉淀（本轮，全部文档对齐官方文档、未上板实测）
 
@@ -253,3 +253,11 @@
 | writerbot-motion-platform.md（第 33 份，实战档） | L298N+MT6701 磁编码+PID 闭环替代步进（与真步进取舍表）/丝杆导程 mm↔角度换算（31.5mm/圈）/多圈 unwrap 25° 窗口/16 字节二进制命令批协议（opcode/指令号/3×float）/NimBLE GATT 三服务表（FFE0 HM-10 惯例/FFE3 256B 批量写）/MG995 抬笔 0.5–2.5ms 映射/PID 参数表（死区+静摩擦 PWM base8 补偿）/IDF 5.3 迁移对照/MANIFEST 示范 | 源工程已上板（经典 ESP32 + IDF 5.2.0 + NimBLE，HZ=100），转写未二次复测 |
 | 坑 227–238（写字机/闭环运动控制类） | 12 条：227 I2C 超时 `1/portTICK_PERIOD_MS`=0 tick（HZ=100 整数除法实证）/228 末字节 ACK 未 NACK/229 256B 批量写超 MTU/230 GAP 名模板残留/231 .c/.cpp 双实现漂移/232 PWM 第 5 对象半初始化/233 LEDC 高速档仅经典/234 队满静默丢命令/235 unwrap 25° 漏圈/236 vsprintf 64B+格式串注入/237 operator- 无返回 UB/238 BLE 回调直驱执行器 | 实战级（源码实证），未复测 |
 | 收口 | SKILL（描述+写字机域+33 份/238 条+触发词 写字机/G代码/MT6701/L298N/闭环步进 等+路由+导航表+排障行+实测声明 19 份+资源表）/README（状态行/能力行/238 条/33 份两处/details/quickref/known-pitfalls）/known-pitfalls 头部+新类/quickref §9.19（12 行）+指针行+头部 #1–238/ROADMAP 本表 | ci_check 全绿 |
+
+## 已沉淀（第二十五轮：LTE 短信寻呼机——EDA-Pager）
+
+| 产物 | 内容 |
+|---|---|
+| references/sms-pager-lte.md（第 34 份） | AT 命令集与 URC 处理 / SMS PDU 收发完整实现（半字节交换/DCS 分支/UDH 双 IEI）/ 长短信重组容器 / 验证码大字提取 / 双通道转发 / Web 配置页安全 |
+| 坑 239–250（LTE 短信寻呼机类） | URC 吞失 / 单串口共用 / isalnum UB / 异步回调阻塞 / 密码回显+弱 AP / 短信 XSS / 模态阻塞 / 硬编码时区 / 双合并机制打架 / content 当标记 / 文案化石 / LEDC 重配 |
+| symptom-quickref §9.20 | 12 行症状→编号映射，#1–250 全量 |
