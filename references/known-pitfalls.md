@@ -1,7 +1,7 @@
 # 已知坑清单（种子版，按使用逐步实测补充）
 
 > 何时读：编译/烧录/运行出现任何异常症状，按关键词先来本表对号入座；报文→编号映射见 symptom-quickref.md。
-> 状态：知识沉淀（#1–35 对齐官方文档、#82–93 源自用户提供的《ESP32 软件开发避坑手册（量产级）》文档，均未上板实测；**#36–81、#94–223、#227–250 源自已上板工程**（用户提供的真实硬件运行项目，含 MicroPython 商用工程、Modbus 主机库、BLE 小程序外设、POV 风扇屏、ESP32-CAM 双机小车、Wi-Fi NAT 中继路由、IoT 浇水控制器、ESP-IDF 摄像头图传、力反馈旋钮、多 App 模拟器掌机、量产烧录分发包、写字机闭环运动平台与 LTE 短信寻呼机）；#224–226 为 SPI 屏驱动类（文档对齐+库内工程聚合，未逐款复测）；#251–256 消费云控/巴法云、#257–266 以太网 RMII/SPI、#267–278 USB-OTG/TinyUSB 为官方仓库与实战工程源码精读类（未上板复测）。API/报文对齐 ESP-IDF 5.5.x / arduino-esp32 4.1.x 官方文档）
+> 状态：知识沉淀（#1–35 对齐官方文档、#82–93 源自用户提供的《ESP32 软件开发避坑手册（量产级）》文档，均未上板实测；**#36–81、#94–223、#227–250 源自已上板工程**（用户提供的真实硬件运行项目，含 MicroPython 商用工程、Modbus 主机库、BLE 小程序外设、POV 风扇屏、ESP32-CAM 双机小车、Wi-Fi NAT 中继路由、IoT 浇水控制器、ESP-IDF 摄像头图传、力反馈旋钮、多 App 模拟器掌机、量产烧录分发包、写字机闭环运动平台与 LTE 短信寻呼机）；#224–226 为 SPI 屏驱动类（文档对齐+库内工程聚合，未逐款复测）；#251–256 消费云控/巴法云、#257–266 以太网 RMII/SPI、#267–278 USB-OTG/TinyUSB、#279–300 ESP-NOW Mesh 组网（FDRS）为官方仓库与实战工程源码精读类（未上板复测）。API/报文对齐 ESP-IDF 5.5.x / arduino-esp32 4.1.x 官方文档）
 
 条目格式：`编号. 症状 | 根因 | 修法`（表格呈现）。编号稳定，实测补充只追加不改号。
 
@@ -489,5 +489,34 @@ S），量产一机一密；镜像内不留凭据 |
 | 276 | 【USB】S2/S3 上调 TINYUSB_CONFIG_HIGH_SPEED() 直接编译失败 | 防呆设计：FS-only 芯片上该宏故意不定义，让误用编译期暴露 | S2/S3 用 TINYUSB_DEFAULT_CONFIG()（自动 FS）；HS 需求换 P4/S31 |
 | 277 | 【USB】U 盘模式（MSC）用一阵后文件系统损坏 | 同一介质双面访问：USB 主机侧与本地 FATFS 同时读写——tud_mount_cb/umount_cb 只切"挂载权"，不挡应用在切换前后瞬时写 | 应用侧自加互斥：ATTACHED 后停止本地写、DETACHED 回调后延迟再恢复本地访问 |
 | 278 | 【USB】主机 ALL_CLIENTS 事件模式下 CDC-ACM open 卡死/事件不响应 | 该模式下驱动不建私任务，install/handle_events/uninstall 必须同一任务上下文顺序调用，跨任务调用破坏内部状态机 | 三个调用钉在同一个任务里（README 明示）；或换 PER_CLIENT 模式换 RAM |
+
+## ESP-NOW Mesh 组网（FDRS）类（279–300）
+
+> 源自 timmbogner/Farm-Data-Relay-System v2.0.1 源码精读（references/espnow-mesh-fdrs.md），未上板实测。
+
+| # | 症状 | 根因 | 修法 |
+|---|------|------|------|
+| 279 | 【FDRS】ESP-NOW 网关一开 WiFi 就全网丢包 | USE_ESPNOW 与 USE_WIFI 同机：WiFi 关联会切信道，ESP-NOW peer 全在旧信道（config 注释自警） | 双机 UART 桥接（UART 网关+MQTT 网关 TX/RX 交叉）或 USE_ETHERNET；ESP-NOW 网关永不连 WiFi |
+| 280 | 【FDRS】Controller 只收到单条数据，网关批量下发整帧被丢 | 网关 sendESPNowPeers/sendESPNowNbr 发 n×7 字节帧，节点 OnDataRecv 只认 len==sizeof(DataReading)==7 | 接收侧用 len%sizeof(DR)==0 分流；发送/接收两侧帧长约定写进协议（FDRS v2.0.1 实测源码缺陷） |
+| 281 | 【FDRS】网关分包发数据时尾部出现乱码 DataReading | DataReading thePacket[ln] VLA 按全长开，循环触发 j>espnow_size 时 esp_now_send 发 sizeof(thePacket)=ln×7 字节但只填了 j 条 | 分包时按实际填充数发 j*sizeof(DR)；VLA 不配合部分填充使用 |
+| 282 | 【FDRS】第 17 个 Controller 向网关注册后网关崩溃/重启 | peer_list[16] 满，find_espnow_peer() 返回 -1 未判，peer_list[-1] 越界写 | 注册入口判 -1 拒绝或 LRU 淘汰；文档明确单网关 16 个 ESP-NOW Controller 上限（LoRa 无上限） |
+| 283 | 【FDRS】ESP-NOW 节点收不到周期授时，只在注册瞬间拿到一次时间 | sendTimeESPNow() 调 sendESPNow(nullptr,&sp)，其 else 分支直接 esp_now_send(nullptr,…) 失效返回 | 发给注册节点要显式遍历 peer_list；nullptr 参数应 fail-fast 而非静默传给底层 |
+| 284 | 【FDRS】两个 FDRS 网关连同一 MQTT broker 互踢重连风暴 | clientId 硬编码 "FDRS_GATEWAY"（fdrs_gateway_mqtt.h:87） | clientId 拼设备地址/随机后缀；同名 client 互踢是 MQTT 重连风暴经典根因 |
+| 285 | 【FDRS】一次上行 30+ 条 DataReading 时 MQTT 静默丢失 | PubSubClient 缓冲 1024 字节，35 条 DR 的 JSON≈1.2KB 超限，publish 返回 false 仅 DBG 打印 | setBufferSize 按需扩大并限条数分批 publish；发送失败必须回传上层 |
+| 286 | 【FDRS】节点发送失败数据即丢、无法重发 | sendFDRS 失败分支同样 data_count=0；LoRa 重试耗尽直接 drop data（作者防重传风暴的取舍） | 需可靠上行在应用层 NVS 暂存重发；读懂库语义：返回 false=数据已丢 |
+| 287 | 【FDRS】RadioLib 初始化失败/SPI 接线错后设备永久挂死不重启 | 库内 4 处错误处理 while(true);，Arduino loop 任务默认不挂 TWDT | 失败路径 esp_restart() 重启或降级继续；死循环永远不是错误处理 |
+| 288 | 【FDRS】定时任务/注册刷新/统计间隔越跑越慢 | schedule/handle_schedule 全用 start=millis() 重置基点，回调耗时累计进周期（同 #86 家族，本库全库如此） | 周期任务用 next+=period 增量法对齐绝对时间 |
+| 289 | 【FDRS】LoRa 节点每次重启换地址，网关侧身份漂移 | 节点 LoRa 地址=radio.randomByte()×2 每次上电重抽（fdrs_lora.h:343） | 持久身份存 NVS/Preferences，或用真实 MAC 派生 |
+| 290 | 【FDRS】节点 sendFDRS 偶发死等挂死 | 同步自旋等 esp_now_ack_flag 无超时；回调未触发（peer 表异常等）即永久循环 | 自旋必须带超时；或改事件+信号量 |
+| 291 | 【FDRS】DEBUG_CONFIG 配置页密码显示乱码；UNKNOWN 设备分支编译失败 | obfuscatePassword 返回未初始化 VLA；fdrs_checkConfig.h:376 把 DBG 拼成 DGB | 输出缓冲先初始化；拼写错误靠编译期把全分支编进来暴露 |
+| 292 | 【FDRS】第 256 项订阅永不生效 | handleIncoming/subscribeFDRS 循环上界 j<255 而表长 256（off-by-one 家族） | 循环上界=表长；表长提取成命名常量 |
+| 293 | 【FDRS】没定义 DEEP_SLEEP 时 sleepFDRS(60) 阻塞 60 秒；ESP8266 深睡睡死不醒 | 未定义 DEEP_SLEEP 走 delay(s*1000)；ESP8266 深睡需 GPIO16 接 RST（Node.md 明示） | 按需选 DEEP_SLEEP/delay 两种语义；8266 检查 WAKE→RST 硬线 |
+| 294 | 【FDRS】只改 fdrs_globals.h 不另写设备级时间配置时编译报 STD_OFFSET 未定义 | fdrs_globals.h:33 的 GLOBAL_DST_OFFSET 引用了 GLOBAL_STD_OFFSET 的短名 STD_OFFSET | 全局宏只引用全局名；示例 config 双份 define 掩盖了该缺陷 |
+| 295 | 【FDRS】2035-06 之后 FDRS 时间功能整体静默失效 | VALID_TS 硬编码窗口 [1718000000,3318000000]，越界 validTimeFlag=false 且无告警 | 时间窗参数化并打印失效日志；借鉴『有效期窗口』设计本身（防收到 1970 脏时间） |
+| 296 | 【FDRS】LoRa SF12 时 ACK 永远超时引发重传风暴 | GLOBAL_ACK_TIMEOUT=1000ms 小于 SF12 单帧 ToA（125kHz 下 2s+） | 高 SF 同步调大 ACK_TIMEOUT 与 LORA_INTERVAL（须大于 ToA） |
+| 297 | 【FDRS】网关改 MAC 后 ESP-NOW 全断 | esp_wifi_set_mac 必须在 WiFi.mode(STA)+disconnect 之后、esp_now_init 之前，且只改 STA 接口 MAC | 调用序固定；MAC_PREFIX 区分多套网络时全网统一前缀 |
+| 298 | 【FDRS】ESP8266 网关加 GPS 直接编译 #error | 8266 唯一 UART 无第二路收 GPS（fdrs_globals.h:55-57 显式拦截） | GPS 网关用 ESP32 双 UART 起 |
+| 299 | 【FDRS】串口桥接双网关时调试口也被灌数据 | sendSerial() 同时写 UART_IF 和 Serial（非 8266） | 数据口/调试口分离；量产关 FDRS_DEBUG |
+| 300 | 【FDRS】局域网任意主机可 OTA 刷写网关 | ArduinoOTA 默认无认证（fdrs_gateway_ota.h 注释保留 setPassword 示例） | setPassword(Hash) 必开；任何 OTA 入口都要认证 |
 
 使用约定：新坑追加编号＋症状原文，标注「未实测/已实测」；实测后把「以官方文档为准」替换为实测值。
