@@ -458,4 +458,19 @@ S），量产一机一密；镜像内不留凭据 |
 | 255 | 【安全】量产日志串口里直接看到用户家庭 WiFi 密码 | `SC_EVENT_GOT_SSID_PSWD` 里 `ESP_LOGI("SSID:%s PASSWORD:%s")` 明文打印凭据 | 配网凭据永不入日志；调试期打印也用掩码 |
 | 256 | 【配网】ESPTOUCH 配不上/代码里 V2 分支永不触发 | `esp_smartconfig_set_type(SC_TYPE_ESPTOUCH)`（V1）却保留 `SC_TYPE_ESPTOUCH_V2` 的 rvd_data 处理——半迁移状态；V1 手机端生态现状以官方文档为准 | 明确用 V2（`SC_TYPE_ESPTOUCH_V2`+esptouch-v2 App）或换 BLE 配网；删死分支 |
 
+### 以太网 RMII/SPI 以太网类（257–266，源：ethernet-rmii.md · pocket-dial 实战转写）
+
+| 坑号 | 症状 | 根因 | 修法 |
+|---|---|---|---|
+| 257 | 【以太网】RMII 板烧录偶尔失灵/进不了下载模式 | GPIO0 既输出 50MHz RMII 参考时钟又是 boot strapping 脚（经典 ESP32 唯一 CLK-OUT 脚） | 烧录时按住 BOOT 键或硬件断时钟；文档标注双身份 |
+| 258 | 【以太网】MDIO 读全 0xFF / PHY 完全不应答 | PHY 电源使能脚没有先拉高并等稳定就碰 MDIO | 初始化第一步：power 拉高→10ms→再配置 EMAC/PHY |
+| 259 | 【以太网】PHY 复位行为诡异/复位了别的器件 | 板厂 config.h 的 NRST 脚其实是 4G modem 复位而非 PHY reset | reset_gpio_num=-1 交 power-enable 兜底；逐板核原理图 |
+| 260 | 【以太网】esp_eth_driver_install 后无限复位循环（rst:0xc 连刷 108 次） | 引脚图两对调换+缺复位线→ESP_ERR_TIMEOUT→ESP_ERROR_CHECK abort→复位循环且无网可远程诊断 | 引脚三重核对；install 失败降级为日志+有限重启计数而非 abort |
+| 261 | 【以太网】SPI 请求 60MHz 实测 40MHz | GPSPI 整数分频：40..79 全落 40；80MHz 硬失败 ESP_ERR_TIMEOUT | 直接请求 40MHz；W5500 稳定时钟上限写入板级注释 |
+| 262 | 【以太网】事件回调被双份分发 | 用了弃用的 esp_event_handler_register（无 instance 句柄），重初始化路径堆叠 handler | 一律 esp_event_handler_instance_register |
+| 263 | 【以太网】驱动装好了却永远等不到 DHCP | esp_eth_new_netif_glue OOM / esp_netif_attach 失败被静默丢弃，驱动没接 lwIP | glue 判空 abort；attach 用 ESP_ERROR_CHECK |
+| 264 | 【以太网】保存 syslog/UDP 主机后每次重启都 boot loop | socket 在 esp_netif_init 之前打开，lwIP tcpip 线程未起（tcpip_send_msg_wait_sem assert） | socket 类初始化放 esp_netif_init 之后 |
+| 265 | 【以太网】纯有线固件加 ADC/I2S 后随机数变弱 | bootloader_random_enable 开着 SAR/I2S0 熵源与用户 ADC/I2S 冲突（无 WiFi/BT 时必须开熵源） | 构型级取舍：用 ADC/I2S 前显式关熵源，或接受弱随机 |
+| 266 | 【以太网】自写 RX 帧钩子随机崩溃 | 非 IRAM/转发后乱 free buf/与 CONFIG_ESP_NETIF_L2_TAP 冲突 | 钩子四铁律：IRAM+无锁零分配、esp_netif_receive 拿走 buf 只转发一次、seqlock 读 IP、L2 TAP 用 #error 拦 |
+
 使用约定：新坑追加编号＋症状原文，标注「未实测/已实测」；实测后把「以官方文档为准」替换为实测值。

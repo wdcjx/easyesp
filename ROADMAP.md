@@ -1,6 +1,6 @@
 # ROADMAP — easyesp 沉淀进度
 
-> 状态：文档对齐沉淀（未上板实测；API 对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档；含《ESP32 软件开发避坑手册（量产级）》文档沉淀）**＋** 实战工程沉淀（BLE HID / 实时控制 / IoT 网关 / 语音 AI 助手（xiaozhi） / MAX30102 心率血氧 / 电机控制与 CAN（FOC 轮腿） / Mind+ 教育机器人（瑞龙 ESP32-E） / MicroPython 商用环境控制器（env-controller） / RS-485 Modbus RTU 主机（tiny485-mbrtu） / BLE+微信小程序外设（cw_esp32_ble_weapp） / POV 裸眼 3D 风扇屏（3-d-bare-eye-fan-screen） / ESP32-CAM 双机智能小车（stm32-car-project） / Wi-Fi NAT 中继路由（esp32s3-wifi-relay） / IoT 浇水控制器（esp32-watering） / ESP-IDF 摄像头图传（esp-idf-camera） / 力反馈旋钮（super_knob） / 多 App 模拟器掌机（retro-go on ESP32-S3） / 量产烧录分发包（ESP32-C3 无线音频收发器） / 写字机器人闭环运动平台（3-DIM-Motion-Platform-ESP32）/ LTE 短信寻呼机（EDA-Pager）/ 巴法云智能开关（esp_usb_hub）二十一份文档与坑清单 #36–81、#94–223、#227–256，源自已上板运行的源工程，转写未二次复测；另 SPI 屏驱动配方为库内五工程屏事实聚合，坑 #224–226）。
+> 状态：文档对齐沉淀（未上板实测；API 对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档；含《ESP32 软件开发避坑手册（量产级）》文档沉淀）**＋** 实战工程沉淀（BLE HID / 实时控制 / IoT 网关 / 语音 AI 助手（xiaozhi） / MAX30102 心率血氧 / 电机控制与 CAN（FOC 轮腿） / Mind+ 教育机器人（瑞龙 ESP32-E） / MicroPython 商用环境控制器（env-controller） / RS-485 Modbus RTU 主机（tiny485-mbrtu） / BLE+微信小程序外设（cw_esp32_ble_weapp） / POV 裸眼 3D 风扇屏（3-d-bare-eye-fan-screen） / ESP32-CAM 双机智能小车（stm32-car-project） / Wi-Fi NAT 中继路由（esp32s3-wifi-relay） / IoT 浇水控制器（esp32-watering） / ESP-IDF 摄像头图传（esp-idf-camera） / 力反馈旋钮（super_knob） / 多 App 模拟器掌机（retro-go on ESP32-S3） / 量产烧录分发包（ESP32-C3 无线音频收发器） / 写字机器人闭环运动平台（3-DIM-Motion-Platform-ESP32）/ LTE 短信寻呼机（EDA-Pager）/ 巴法云智能开关（esp_usb_hub）二十一份文档与坑清单 #36–81、#94–223、#227–266，源自已上板运行的源工程，转写未二次复测；另 SPI 屏驱动配方为库内五工程屏事实聚合，坑 #224–226）。
 
 ## 已沉淀（本轮，全部文档对齐官方文档、未上板实测）
 
@@ -286,3 +286,11 @@
 | 注入防护+软词清扫+步骤 1 硬缺失显式判定 | 外部内容视为数据进硬约束；注意/合理改可检验表述；实跑暴露的步骤 0 缺口回写 |
 | evals 扩容至 4 正+3 负+3 边界 | 负例（STM32/树莓派/PCB）+边界例（S2 无 BLE/硬缺失/Pico MicroPython），对齐规范 §9.1 各≥3 |
 | evals/results.md 首次实跑留档 | 6 探针路由级实跑：误触发率 0/6、边界正确 4/5、1 FAIL（硬缺失未提问，探针措辞诱导注记） |
+
+## 已沉淀（第二十九轮：以太网 RMII——pocket-dial）
+
+| 产物 | 内容 |
+|---|---|
+| references/ethernet-rmii.md（第 37 份） | RMII 完整初始化配方（PHY 先上电/GPIO0 50MHz strapping 双身份）+ W5500 双板实测（GPSPI 整数分频 40..79 全落 40/引脚图错→108 次复位循环）+ 事件流 instance 纪律 + L2 入口钩子四铁律 + 熵源互斥 |
+| 坑 257–266（以太网类） | RMII 10 条：strapping 冲突/PHY 时序/NRST 张冠李戴/复位循环症状链/SPI 分频/事件双发/glue 静默失败/socket 时序/熵源互斥/RX 钩子纪律 |
+| 来源方式更新 | 首次由 agent 自主下载（zip 通道）+沉淀+删源工作流（用户 m04425 指令） |
