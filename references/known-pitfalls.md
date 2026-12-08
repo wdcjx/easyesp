@@ -1,7 +1,7 @@
 # 已知坑清单（种子版，按使用逐步实测补充）
 
 > 何时读：编译/烧录/运行出现任何异常症状，按关键词先来本表对号入座；报文→编号映射见 symptom-quickref.md。
-> 状态：知识沉淀（#1–35 对齐官方文档、#82–93 源自用户提供的《ESP32 软件开发避坑手册（量产级）》文档，均未上板实测；**#36–81、#94–223、#227–250 源自已上板工程**（用户提供的真实硬件运行项目，含 MicroPython 商用工程、Modbus 主机库、BLE 小程序外设、POV 风扇屏、ESP32-CAM 双机小车、Wi-Fi NAT 中继路由、IoT 浇水控制器、ESP-IDF 摄像头图传、力反馈旋钮、多 App 模拟器掌机、量产烧录分发包、写字机闭环运动平台与 LTE 短信寻呼机）；#224–226 为 SPI 屏驱动类（文档对齐+库内工程聚合，未逐款复测）；#251–256 消费云控/巴法云、#257–266 以太网 RMII/SPI、#267–278 USB-OTG/TinyUSB、#279–300 ESP-NOW Mesh 组网（FDRS）为官方仓库与实战工程源码精读类（未上板复测）。API/报文对齐 ESP-IDF 5.5.x / arduino-esp32 4.1.x 官方文档）
+> 状态：知识沉淀（#1–35 对齐官方文档、#82–93 源自用户提供的《ESP32 软件开发避坑手册（量产级）》文档，均未上板实测；**#36–81、#94–223、#227–250 源自已上板工程**（用户提供的真实硬件运行项目，含 MicroPython 商用工程、Modbus 主机库、BLE 小程序外设、POV 风扇屏、ESP32-CAM 双机小车、Wi-Fi NAT 中继路由、IoT 浇水控制器、ESP-IDF 摄像头图传、力反馈旋钮、多 App 模拟器掌机、量产烧录分发包、写字机闭环运动平台与 LTE 短信寻呼机）；#224–226 为 SPI 屏驱动类（文档对齐+库内工程聚合，未逐款复测）；#251–256 消费云控/巴法云、#257–266 以太网 RMII/SPI、#267–278 USB-OTG/TinyUSB、#279–300 ESP-NOW Mesh 组网（FDRS）为官方仓库与实战工程源码精读类（未上板复测）；#301–320 量产安全类（Secure Boot V2 / Flash Encryption / NVS 加密 / eFuse / RMA，esp-idf examples/security 与 esp_secure_cert_mgr 官方源码精读，未上板复测）。API/报文对齐 ESP-IDF 5.5.x / arduino-esp32 4.1.x 官方文档）
 
 条目格式：`编号. 症状 | 根因 | 修法`（表格呈现）。编号稳定，实测补充只追加不改号。
 
@@ -518,5 +518,30 @@ S），量产一机一密；镜像内不留凭据 |
 | 298 | 【FDRS】ESP8266 网关加 GPS 直接编译 #error | 8266 唯一 UART 无第二路收 GPS（fdrs_globals.h:55-57 显式拦截） | GPS 网关用 ESP32 双 UART 起 |
 | 299 | 【FDRS】串口桥接双网关时调试口也被灌数据 | sendSerial() 同时写 UART_IF 和 Serial（非 8266） | 数据口/调试口分离；量产关 FDRS_DEBUG |
 | 300 | 【FDRS】局域网任意主机可 OTA 刷写网关 | ArduinoOTA 默认无认证（fdrs_gateway_ota.h 注释保留 setPassword 示例） | setPassword(Hash) 必开；任何 OTA 入口都要认证 |
+
+## 量产安全类（301–320）
+
+| # | 症状 | 根因 | 修法 |
+|---|------|------|------|
+| 301 | 【安全】启用签名+加密后烧录 boot loop / `invalid header: 0xffffffff` | bootloader 体积变大仍用 0x8000 分区表偏移，与 bootloader 重叠 | `CONFIG_PARTITION_TABLE_OFFSET=0x9000/0xD000`（官方安全示例两档） |
+| 302 | 【安全】`ESP_ERR_NVS_CORRUPT_KEY_PART` 且不可恢复 | nvs_keys 分区带旧密文/脏数据，与新密钥对不上 | 烧前整区擦净（pytest 先例 `erase_partition('nvs_key')`）；密钥一旦换旧数据即废 |
+| 303 | 【安全】RELEASE 模式下 `idf.py flash` 烧不进/烧进不跑 | 明文路径被禁 + esptool stub 干扰密文写入 | `encrypted-app-flash` / `encrypted-flash`；手动路径 `esptool --no-stub write-flash --force` |
+| 304 | 【安全】想验证加密生效但读回全是明文 | 用 `esp_partition_read` 验证（走 MMU 解密路径） | 验证必须 `esp_flash_read(NULL, buf, addr, len)` 读原始密文 |
+| 305 | 【安全】离线 encrypt_flash_data 结果与芯片运行时不一致 | AES-XTS 双密钥两半相同（espsecure 不接受对称密钥；全零仅 ESP32 旧 AES 可用） | XTS 两半必须不对称（官方 pytest 用 0xFF+31×0x00 形态） |
+| 306 | 【安全】烧错 JTAG 禁用等级设备变砖 | 混淆三层：HARD_DIS_JTAG / DIS_PAD_JTAG 均不可逆，SOFT_DIS_JTAG 才可逆 | 产线一律 SOFT_DIS_JTAG=7 留 RMA 余量；烧前 espefuse summary 核对 |
+| 307 | 【安全】JTAG 状态判定与预期不符 | SOFT_DIS_JTAG 是奇偶计数（置位奇数=禁用）非布尔；官方脚本按置位数取模判断 | 判定顺序：硬禁→pad 禁→SOFT 奇偶三层级联 |
+| 308 | 【安全】enable_jtag 成功后一重启 JTAG 又失效 | token 使能是会话级（esp_hmac_jtag_enable 到下次复位） | 每次上电重新 enable；产线固件可内嵌 token 自动重放（target_add_binary_data TEXT） |
+| 309 | 【安全】RMA token 永远验证失败 | 自造 HMAC 消息/加盐 | 消息固定为 32 字节全 0x00（jtag_example_helper.py generate_token 实现） |
+| 310 | 【安全】多 purpose eFuse 块时第二块启用结果被吞 | 官方例把 esp_err_t 当布尔 `status = status && esp_hmac_jtag_enable(...)`（OK=0 为假短路） | esp_err_t 不参与逻辑运算；逐块 `if (ret != ESP_OK)` 串联 |
+| 311 | 【安全】倒计时日志瞬间刷完（官方例同款） | `vTaskDelay(1/portTICK_PERIOD_MS)` 整数除法得 0 tick | `vTaskDelay(pdMS_TO_TICKS(1))` |
+| 312 | 【安全】签名私钥丢失后设备整体变砖 | 未用的 SECURE_BOOT_DIGEST1/2 被固件首启自动烧 revoke 位（eFuse 不可逆） | PEM 离线备份入保险柜；用 DIGEST1/2 烧多把密钥留升级通道 |
+| 313 | 【安全】首启日志报 SB/FE 模式不匹配错误误判为故障 | 固件自烧 eFuse 前后的 RELEASE/DEVELOPMENT 过渡态（烧完 esp_restart 即对齐） | 属预期日志，等重启完成再下结论，不要当场刷机 |
+| 314 | 【安全】自定义 NVS 分区初始化拿不到 HMAC 派生密钥 | `nvs_flash_read_security_cfg_v2` 只读不生成；密钥生成只发生在默认分区 `nvs_flash_init()` | 先初始化默认 NVS 分区再挂自定义分区；顺序不可倒 |
+| 315 | 【安全】HMAC 派生 NVS 解密失败 | `CONFIG_NVS_SEC_HMAC_EFUSE_KEY_ID` 默认 0 与实际烧录块号错位 | menuconfig 显式设成 burn_key 所用块号；espefuse summary 双侧核对 |
+| 316 | 【安全】Key Manager 工程编译失败/签名缓冲溢出 | 仅 C5/P4/S31 支持；RSA 位宽随目标 SOC_RSA_MAX_BIT_LEN（C5=3072、P4=4096） | 签名缓冲用宏推导；跨芯片移植重算 RSA_KEY_BYTES |
+| 317 | 【安全】psa_destroy_key 之后内存泄漏 | PSA opaque key 的载体结构体（esp_ecdsa_opaque_key_t/recovery_info/ds_data）是普通堆内存 | destroy 只销毁 PSA 句柄；结构体与缓冲手动 free |
+| 318 | 【安全】给 esp_secure_cert 分区再叠加 flash 加密期待双保险 | DS 预配设备该分区存的是设备证书+CA+密文私钥，本身已安全 | 只在非 DS 设备或 USER_DATA 明文槽需要额外保护时加密 |
+| 319 | 【安全】esp_secure_cert 写 API/secure verification 编译直接报错 | 两者硬门槛 IDF ≥ 5.3（CMake FATAL_ERROR，非运行时判断） | 升级 IDF≥5.3 或关闭对应 CONFIG |
+| 320 | 【安全】拉取 esp_secure_cert_mgr 报 404 / 找不到分支 | 该仓库默认分支是 main（非 master）；trees API 按 master 查必 404 | git/API 均用 main；组件管理器走 components.espressif.com |
 
 使用约定：新坑追加编号＋症状原文，标注「未实测/已实测」；实测后把「以官方文档为准」替换为实测值。

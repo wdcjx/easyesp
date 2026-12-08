@@ -11,7 +11,7 @@
 面向 AI agent 的 ESP32 固件开发知识技能：**双轨框架**（ESP-IDF 5.3.x 主轨 + Arduino arduino-esp32 3.x 副轨）、**三芯片覆盖**（经典 ESP32 / ESP32-S3 / ESP32-C3），带工程纪律检查器与沉淀机制。
 对标同作者的 STM32 技能（[embed](https://github.com/wdcjx/Embedded-programming)），把"能生成代码"升级为"能按老手纪律生成代码并静态自检"。版本化发布：[CHANGELOG](CHANGELOG.md) · [Releases](https://github.com/wdcjx/easyesp/releases)；已安装的技能可让 agent 一句「更新 easyesp 技能」完成升级（见[安装](#安装)节）。
 
-> 状态：文档对齐沉淀（未上板实测；API 对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档；含《ESP32 软件开发避坑手册（量产级）》文档沉淀）**＋** 实战工程沉淀（BLE HID / 实时控制 / IoT 网关 / 语音 AI 助手（xiaozhi） / MAX30102 心率血氧 / 电机控制与 CAN（FOC 轮腿） / Mind+ 教育机器人（瑞龙 ESP32-E） / MicroPython 商用环境控制器（env-controller） / RS-485 Modbus RTU 主机（tiny485-mbrtu） / BLE+微信小程序外设（cw_esp32_ble_weapp） / POV 裸眼 3D 风扇屏（3-d-bare-eye-fan-screen） / ESP32-CAM 双机智能小车（stm32-car-project） / Wi-Fi NAT 中继路由（esp32s3-wifi-relay） / IoT 浇水控制器（esp32-watering） / ESP-IDF 摄像头图传（esp-idf-camera） / 力反馈旋钮（super_knob） / 多 App 模拟器掌机（retro-go on ESP32-S3） / 量产烧录分发包（ESP32-C3 无线音频收发器） / 写字机器人闭环运动平台（3-DIM-Motion-Platform-ESP32）/ LTE 短信寻呼机（EDA-Pager）/ 巴法云智能开关（esp_usb_hub）二十一份实战文档 + I2S 音频配方聚合档 + 以太网 RMII 转写（pocket-dial）+ USB-OTG/TinyUSB 官方仓库精读（espressif/esp-usb）+ ESP-NOW Mesh 组网精读（timmbogner/Farm-Data-Relay-System，共 39 份）与坑清单 #36–81、#94–223、#227–256，源自已上板运行的源工程，转写未二次复测；另 SPI 屏驱动配方为库内五工程屏事实聚合（坑 #224–226），以太网 #257–266、USB-OTG/TinyUSB #267–278 与 ESP-NOW Mesh 组网（FDRS）#279–300 为源码精读类（未上板复测）。
+> 状态：文档对齐沉淀（未上板实测；API 对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档；含《ESP32 软件开发避坑手册（量产级）》文档沉淀）**＋** 实战工程沉淀（BLE HID / 实时控制 / IoT 网关 / 语音 AI 助手（xiaozhi） / MAX30102 心率血氧 / 电机控制与 CAN（FOC 轮腿） / Mind+ 教育机器人（瑞龙 ESP32-E） / MicroPython 商用环境控制器（env-controller） / RS-485 Modbus RTU 主机（tiny485-mbrtu） / BLE+微信小程序外设（cw_esp32_ble_weapp） / POV 裸眼 3D 风扇屏（3-d-bare-eye-fan-screen） / ESP32-CAM 双机智能小车（stm32-car-project） / Wi-Fi NAT 中继路由（esp32s3-wifi-relay） / IoT 浇水控制器（esp32-watering） / ESP-IDF 摄像头图传（esp-idf-camera） / 力反馈旋钮（super_knob） / 多 App 模拟器掌机（retro-go on ESP32-S3） / 量产烧录分发包（ESP32-C3 无线音频收发器） / 写字机器人闭环运动平台（3-DIM-Motion-Platform-ESP32）/ LTE 短信寻呼机（EDA-Pager）/ 巴法云智能开关（esp_usb_hub）二十一份实战文档 + I2S 音频配方聚合档 + 以太网 RMII 转写（pocket-dial）+ USB-OTG/TinyUSB 官方仓库精读（espressif/esp-usb）+ ESP-NOW Mesh 组网精读（timmbogner/Farm-Data-Relay-System）+ 量产安全四件套精读（esp-idf examples/security + esp_secure_cert_mgr，共 40 份）与坑清单 #36–81、#94–223、#227–256，源自已上板运行的源工程，转写未二次复测；另 SPI 屏驱动配方为库内五工程屏事实聚合（坑 #224–226），以太网 #257–266、USB-OTG/TinyUSB #267–278、ESP-NOW Mesh 组网（FDRS）#279–300 与量产安全 #301–320 为源码精读类（未上板复测）。
 > 每次生成都应声明"未经编译与上板验证"，并给出验证路径（idf.py build → flash → monitor）。
 
 ## 能力列表
@@ -62,7 +62,7 @@
 | 真实编译 CI | `build.yml`：`espressif/idf:v5.3.1` 容器对示例做 idf.py build（esp32/S3/C3 三目标）+ arduino-cli 1.5.1（core 3.3.12 锁版本）三块板编译；月度 cron 检测上游漂移 |
 | 供应链钉版 | 三个 workflow 的 actions 全部钉 commit SHA（arduino/setup-arduino-cli 的 `@v2` 实为浮动分支，已钉 v2.1.0 提交）；`.gitattributes` 统一行尾；版本见 `CHANGELOG.md` |
 | 引脚声明清单 | 工程主文件头部 `/* === EASYESP MANIFEST V1 === */` 声明块（target/pins），检查器核对声明与代码一致：芯片引脚存在性 / 一脚一功能 / 实际用脚全入表 |
-| 300 条坑清单 | 症状→根因→修法 三列表格：供电 / strapping / 并发 / 网络 / 实战项目 / 传感器 / 语音 AI / 电机控制 / 量产手册 / 教育机器人 / MicroPython 商用工程 / Modbus 主机 / BLE 小程序外设 / POV 风扇屏 / ESP32-CAM 双机小车 / Wi-Fi NAT 中继 / IoT 浇水 / 摄像头 IDF 轨 / 力反馈旋钮 / 多 App 模拟器掌机 / 量产烧录分发 / SPI 屏驱动 / 写字机闭环运动控制 / LTE 短信寻呼机 / 消费云控巴法云 / 以太网 / USB-OTG TinyUSB / ESP-NOW Mesh 组网 FDRS |
+| 320 条坑清单 | 症状→根因→修法 三列表格：供电 / strapping / 并发 / 网络 / 实战项目 / 传感器 / 语音 AI / 电机控制 / 量产手册 / 教育机器人 / MicroPython 商用工程 / Modbus 主机 / BLE 小程序外设 / POV 风扇屏 / ESP32-CAM 双机小车 / Wi-Fi NAT 中继 / IoT 浇水 / 摄像头 IDF 轨 / 力反馈旋钮 / 多 App 模拟器掌机 / 量产烧录分发 / SPI 屏驱动 / 写字机闭环运动控制 / LTE 短信寻呼机 / 消费云控巴法云 / 以太网 / USB-OTG TinyUSB / ESP-NOW Mesh 组网 FDRS / 量产安全 |
 | 症状速查 | Guru Meditation 转储 / 看门狗 / 复位原因 / WiFi 断连码 → 三步定位法 |
 | 量产就绪 | 内存泄漏与碎片 / 栈水位 / 弱网限流 / OTA 量产铁律 / 量产前 12 项检查清单 |
 
@@ -71,7 +71,7 @@
 | 路径 | 内容 |
 |---|---|
 | `SKILL.md` | 技能主文件：模式路由、六步工作流、11 条硬约束、自检清单、资源表（agent 的入口） |
-| `references/` | 39 份知识文档（逐份清单见下方） |
+| `references/` | 40 份知识文档（逐份清单见下方） |
 | `templates/` | `main_idf.c`（IDF 骨架，含 EASYESP MANIFEST V1 引脚声明块）、`main_arduino.ino`（Arduino 骨架）、`sdkconfig.defaults`（配置基线） |
 | `scripts/validate_esp_generated.py` | 纪律检查器：IRAM_ATTR/FromISR/临界区方向/栈字节/NVS-before-WiFi/BLE API 入 ISR/BLE 回调阻塞/Arduino loop/MANIFEST 引脚声明核对等规则，`VIOLATION` 清零才交付；纯 Python 标准库，无第三方依赖 |
 | `scripts/ci_check.py` | CI 回归：validator 十二样本 + 跨文件 manifest 三目录基线 + 规则级单测（run_rule_tests.py）+ 资源表/坑编号/文档计数一致性检查 |
@@ -85,7 +85,7 @@
 | `CONTRIBUTING.md` | 贡献指南：文档规范、validator 纪律、沉淀流程 |
 
 <details>
-<summary><b>references/ 全部 39 份文档</b>（点开清单）</summary>
+<summary><b>references/ 全部 40 份文档</b>（点开清单）</summary>
 
 | 文档 | 内容 |
 |---|---|
@@ -124,10 +124,11 @@
 | `ethernet-rmii.md` | 以太网双路线（pocket-dial 转写）：RMII 完整初始化+W5500 双板实测对照+GPSPI 分频实证+L2 帧钩子铁律+10 坑 |
 | `usb-otg-tinyusb.md` | USB-OTG/TinyUSB 双栈（espressif/esp-usb 精读）：esp_tinyusb v3 安装全字段+descriptor 体系（IAD 复合/PID bitmap/默认覆盖范围）+CDC/MSC 配方+PM 与远程唤醒+主机 class 驱动速查+Type-C+v3 迁移清单+12 坑 |
 | `espnow-mesh-fdrs.md` | ESP-NOW Mesh 组网（FDRS v2.0.1 精读）：事件→动作宏路由网关/LoRa+ESP-NOW 双传输/双轨寻址/DataReading 帧/授时链仲裁/MQTT 前端桥接/移植借鉴/22 坑 |
+| `secure-boot-flash-encryption.md` | 量产安全四件套（esp-idf examples/security + esp_secure_cert_mgr 精读）：Secure Boot V2 签名链/Flash 加密产线命令/NVS 加密两路线/Key Manager RSA-DS/JTAG 三层禁用与 RMA/出厂预配证书 TLV/20 坑 |
 | `production-readiness.md` | 量产工程纪律：内存泄漏与碎片/栈水位/弱网限流/OTA 铁律/低功耗分层/量产前检查清单 |
 | `power-and-sleep.md` | 低功耗：深睡范式/唤醒源/RTC 内存/gpio_hold |
 | `symptom-quickref.md` | 症状速查：Guru Meditation/WDT/复位原因/连接错误码 → 三步定位；症状→坑编号全量映射 #1–300 |
-| `known-pitfalls.md` | 300 条坑清单：供电/strapping/并发/网络/实战项目/传感器/语音 AI/电机控制/量产手册/教育机器人/MicroPython 商用工程/Modbus 主机/BLE 小程序外设/POV 风扇屏/ESP32-CAM 双机小车/Wi-Fi NAT 中继/IoT 浇水/摄像头 IDF 轨/力反馈旋钮/多 App 模拟器掌机/量产烧录分发/SPI 屏驱动/写字机闭环运动控制/LTE 短信寻呼机/消费云控巴法云/以太网/USB-OTG TinyUSB/ESP-NOW Mesh 组网 FDRS，症状→根因→修法 |
+| `known-pitfalls.md` | 320 条坑清单：供电/strapping/并发/网络/实战项目/传感器/语音 AI/电机控制/量产手册/教育机器人/MicroPython 商用工程/Modbus 主机/BLE 小程序外设/POV 风扇屏/ESP32-CAM 双机小车/Wi-Fi NAT 中继/IoT 浇水/摄像头 IDF 轨/力反馈旋钮/多 App 模拟器掌机/量产烧录分发/SPI 屏驱动/写字机闭环运动控制/LTE 短信寻呼机/消费云控巴法云/以太网/USB-OTG TinyUSB/ESP-NOW Mesh 组网 FDRS/量产安全，症状→根因→修法 |
 
 </details>
 

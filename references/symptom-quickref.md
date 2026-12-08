@@ -1,7 +1,7 @@
 # 症状速查（看到什么报文→先查什么）
 
 > 何时读：拿到错误日志/异常复位现象，先用本文把报文翻译成排查方向，再跳 known-pitfalls.md 对应编号。
-> 状态：知识沉淀（未上板实测；API/报文对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档）。症状→编号映射覆盖 #1–300 全量：基础类见 §8，实战工程类（#36–223，含 MicroPython / Modbus / BLE 小程序外设 / POV 风扇屏 / ESP32-CAM 双机 / Wi-Fi NAT 中继 / IoT 浇水 / IDF 轨摄像头图传 / 力反馈旋钮 / 多 App 模拟器掌机 / 量产烧录分发）见 §9，SPI 屏驱动类（#224–226）见 §9.18，写字机/闭环运动控制类（#227–238）见 §9.19，LTE 短信寻呼机类（#239–250）见 §9.20，消费云控/巴法云类（#251–256）见 §9.21，以太网 RMII/SPI 以太网类（#257–266）见 §9.22，USB-OTG/TinyUSB 类（#267–278）见 §9.23，ESP-NOW Mesh 组网 FDRS 类（#279–300）见 §9.24
+> 状态：知识沉淀（未上板实测；API/报文对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档）。症状→编号映射覆盖 #1–320 全量：基础类见 §8，实战工程类（#36–223，含 MicroPython / Modbus / BLE 小程序外设 / POV 风扇屏 / ESP32-CAM 双机 / Wi-Fi NAT 中继 / IoT 浇水 / IDF 轨摄像头图传 / 力反馈旋钮 / 多 App 模拟器掌机 / 量产烧录分发）见 §9，SPI 屏驱动类（#224–226）见 §9.18，写字机/闭环运动控制类（#227–238）见 §9.19，LTE 短信寻呼机类（#239–250）见 §9.20，消费云控/巴法云类（#251–256）见 §9.21，以太网 RMII/SPI 以太网类（#257–266）见 §9.22，USB-OTG/TinyUSB 类（#267–278）见 §9.23，ESP-NOW Mesh 组网 FDRS 类（#279–300）见 §9.24，量产安全类（#301–320）见 §9.25
 
 ## 1. 排查方法论（三步）
 
@@ -569,3 +569,28 @@ A fatal error occurred: Failed to connect to ESP32-C3: No serial data received.
 | ESP8266+GPS 编译 #error | 单 UART | 298 |
 | 串口桥接时调试口被灌数据 | sendSerial 双写 | 299 |
 | 局域网任意主机可 OTA 刷网关 | OTA 无认证 | 300 |
+
+### 9.25 量产安全（301–320，源：secure-boot-flash-encryption.md）
+
+| 症状关键词 | 先查 | 坑号 |
+|---|---|---|
+| 签名+加密后 boot loop / invalid header 0xffffffff | 分区表偏移重叠 | 301 |
+| ESP_ERR_NVS_CORRUPT_KEY_PART | nvs_keys 脏数据 | 302 |
+| RELEASE 模式 idf.py flash 烧不进 | 明文路径被禁 | 303 |
+| 想验证加密但读回明文 | esp_partition_read 透明解密 | 304 |
+| 离线加密结果与芯片不一致 | XTS 对称密钥 | 305 |
+| 烧 JTAG 等级变砖 | HARD/PAD/SOFT 三层 | 306 |
+| JTAG 状态判定不符 | SOFT_DIS 奇偶计数 | 307 |
+| enable_jtag 重启后失效 | token 会话级 | 308 |
+| RMA token 永远无效 | 消息须 32×0x00 | 309 |
+| 多 purpose 块第二块结果被吞 | esp_err_t 布尔短路 | 310 |
+| 倒计时日志瞬间刷完 | vTaskDelay 整除 0 | 311 |
+| 签名私钥丢失变砖 | DIGEST 自动 revoke | 312 |
+| 首启报 SB/FE 模式不匹配 | 过渡态预期日志 | 313 |
+| 自定义 NVS 拿不到派生密钥 | 只读不生成 | 314 |
+| HMAC 派生解密失败 | KEY_ID 块号错位 | 315 |
+| Key Manager 编译失败/签名溢出 | 芯片门槛/RSA 位宽 | 316 |
+| psa_destroy_key 后泄漏 | opaque 载体是堆内存 | 317 |
+| esp_secure_cert 叠加加密误区 | DS 预配本身安全 | 318 |
+| certmgr 写 API 编译报错 | IDF≥5.3 硬门槛 | 319 |
+| 拉取 certmgr 404 | 默认分支 main | 320 |
