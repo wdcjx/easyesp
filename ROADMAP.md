@@ -1,6 +1,6 @@
 # ROADMAP — easyesp 沉淀进度
 
-> 状态：文档对齐沉淀（未上板实测；API 对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档；含《ESP32 软件开发避坑手册（量产级）》文档沉淀）**＋** 实战工程沉淀（BLE HID / 实时控制 / IoT 网关 / 语音 AI 助手（xiaozhi） / MAX30102 心率血氧 / 电机控制与 CAN（FOC 轮腿） / Mind+ 教育机器人（瑞龙 ESP32-E） / MicroPython 商用环境控制器（env-controller） / RS-485 Modbus RTU 主机（tiny485-mbrtu） / BLE+微信小程序外设（cw_esp32_ble_weapp） / POV 裸眼 3D 风扇屏（3-d-bare-eye-fan-screen） / ESP32-CAM 双机智能小车（stm32-car-project） / Wi-Fi NAT 中继路由（esp32s3-wifi-relay） / IoT 浇水控制器（esp32-watering） / ESP-IDF 摄像头图传（esp-idf-camera） / 力反馈旋钮（super_knob） / 多 App 模拟器掌机（retro-go on ESP32-S3） / 量产烧录分发包（ESP32-C3 无线音频收发器） / 写字机器人闭环运动平台（3-DIM-Motion-Platform-ESP32）/ LTE 短信寻呼机（EDA-Pager）/ 巴法云智能开关（esp_usb_hub）二十一份文档与坑清单 #36–81、#94–223、#227–266，源自已上板运行的源工程，转写未二次复测；另 SPI 屏驱动配方为库内五工程屏事实聚合，坑 #224–226）。
+> 状态：文档对齐沉淀（未上板实测；API 对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档；含《ESP32 软件开发避坑手册（量产级）》文档沉淀）**＋** 实战工程沉淀（BLE HID / 实时控制 / IoT 网关 / 语音 AI 助手（xiaozhi） / MAX30102 心率血氧 / 电机控制与 CAN（FOC 轮腿） / Mind+ 教育机器人（瑞龙 ESP32-E） / MicroPython 商用环境控制器（env-controller） / RS-485 Modbus RTU 主机（tiny485-mbrtu） / BLE+微信小程序外设（cw_esp32_ble_weapp） / POV 裸眼 3D 风扇屏（3-d-bare-eye-fan-screen） / ESP32-CAM 双机智能小车（stm32-car-project） / Wi-Fi NAT 中继路由（esp32s3-wifi-relay） / IoT 浇水控制器（esp32-watering） / ESP-IDF 摄像头图传（esp-idf-camera） / 力反馈旋钮（super_knob） / 多 App 模拟器掌机（retro-go on ESP32-S3） / 量产烧录分发包（ESP32-C3 无线音频收发器） / 写字机器人闭环运动平台（3-DIM-Motion-Platform-ESP32）/ LTE 短信寻呼机（EDA-Pager）/ 巴法云智能开关（esp_usb_hub）二十一份文档与坑清单 #36–81、#94–223、#227–256，源自已上板运行的源工程，转写未二次复测；另 SPI 屏驱动配方为库内五工程屏事实聚合（坑 #224–226），以太网 #257–266 与 USB-OTG/TinyUSB #267–278 为源码精读类（未上板复测）。
 
 ## 已沉淀（本轮，全部文档对齐官方文档、未上板实测）
 
@@ -293,4 +293,6 @@
 |---|---|
 | references/ethernet-rmii.md（第 37 份） | RMII 完整初始化配方（PHY 先上电/GPIO0 50MHz strapping 双身份）+ W5500 双板实测（GPSPI 整数分频 40..79 全落 40/引脚图错→108 次复位循环）+ 事件流 instance 纪律 + L2 入口钩子四铁律 + 熵源互斥 |
 | 坑 257–266（以太网类） | RMII 10 条：strapping 冲突/PHY 时序/NRST 张冠李戴/复位循环症状链/SPI 分频/事件双发/glue 静默失败/socket 时序/熵源互斥/RX 钩子纪律 |
+| references/usb-otg-tinyusb.md（第 38 份） | espressif/esp-usb 官方仓库精写：esp_tinyusb v3 安装全字段（含 FS/HS 芯片宏防呆）+ descriptor 体系（IAD 复合三元组/PID=0x4000\|class bitmap/默认 config desc 仅覆盖 CDC/MSC/MTP/NCM/string 32 字截断/eFuse serial）+ CDC-ACM 配方（事件回调/队列式写/VFS 双 CDC）+ MSC 双面访问纪律 + PM（NO_LIGHT_SLEEP 锁/远程唤醒一次性）+ 主机栈速查（usb_host_install 单例/事件两模式/MSC FatFS BDL 分层/setvbuf 16KB）+ Type-C FUSB302 + v2→v3 迁移清单 |
+| 坑 267–278（USB-OTG/TinyUSB 类） | USB 12 条：复合设备缺 IAD 枚举失败/回调内 flush 自锁/HID 无默认 descriptor/32 字截断/EP>RX 仅编译警告/v3 suspend_cb 冲突/同 VID-PID 换组合 Windows 缓存驱动/双 CDC enum 错位/self_powered 无 vbus_monitor/FS 芯片用 HS 宏编译错/MSC mount_to_app 期间主机访问/ALL_CLIENTS 模式同任务约束 |
 | 来源方式更新 | 首次由 agent 自主下载（zip 通道）+沉淀+删源工作流（用户 m04425 指令） |

@@ -1,7 +1,7 @@
 # 症状速查（看到什么报文→先查什么）
 
 > 何时读：拿到错误日志/异常复位现象，先用本文把报文翻译成排查方向，再跳 known-pitfalls.md 对应编号。
-> 状态：知识沉淀（未上板实测；API/报文对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档）。症状→编号映射覆盖 #1–266 全量：基础类见 §8，实战工程类（#36–223，含 MicroPython / Modbus / BLE 小程序外设 / POV 风扇屏 / ESP32-CAM 双机 / Wi-Fi NAT 中继 / IoT 浇水 / IDF 轨摄像头图传 / 力反馈旋钮 / 多 App 模拟器掌机 / 量产烧录分发）见 §9，SPI 屏驱动类（#224–226）见 §9.18，写字机/闭环运动控制类（#227–238）见 §9.19，LTE 短信寻呼机类（#239–250）见 §9.20，消费云控/巴法云类（#251–256）见 §9.21，以太网 RMII/SPI 以太网类（#257–266）见 §9.22
+> 状态：知识沉淀（未上板实测；API/报文对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档）。症状→编号映射覆盖 #1–278 全量：基础类见 §8，实战工程类（#36–223，含 MicroPython / Modbus / BLE 小程序外设 / POV 风扇屏 / ESP32-CAM 双机 / Wi-Fi NAT 中继 / IoT 浇水 / IDF 轨摄像头图传 / 力反馈旋钮 / 多 App 模拟器掌机 / 量产烧录分发）见 §9，SPI 屏驱动类（#224–226）见 §9.18，写字机/闭环运动控制类（#227–238）见 §9.19，LTE 短信寻呼机类（#239–250）见 §9.20，消费云控/巴法云类（#251–256）见 §9.21，以太网 RMII/SPI 以太网类（#257–266）见 §9.22，USB-OTG/TinyUSB 类（#267–278）见 §9.23
 
 ## 1. 排查方法论（三步）
 
@@ -139,7 +139,7 @@ A fatal error occurred: Failed to connect to ESP32-C3: No serial data received.
 
 ## 8. 一页总表·基础类（症状关键词 → 先查 → pitfall 编号，#1–35）
 
-> 实战工程类坑位（#36–124：BLE HID / 飞控 / IoT 网关 / 传感器 / 语音 AI / 电机 / 量产 / 教育机器人 / MicroPython / Modbus 主机）见 §9；#125–138 BLE 小程序外设见 §9.9；#139–153 POV 风扇屏见 §9.10；#154–165 ESP32-CAM 双机小车见 §9.11；#166–173 Wi-Fi NAT 中继见 §9.12；#174–187 IoT 浇水控制器见 §9.13；#188–193 IDF 轨摄像头见 §9.14；#194–203 力反馈旋钮见 §9.15；#204–215 掌机/多 App 模拟器见 §9.16；#216–223 量产烧录/分发见 §9.17；#224–226 SPI 屏驱动见 §9.18；#227–238 写字机/闭环运动控制见 §9.19；#239–250 LTE 短信寻呼机见 §9.20；#251–256 消费云控/巴法云见 §9.21；#257–266 以太网见 §9.22。
+> 实战工程类坑位（#36–124：BLE HID / 飞控 / IoT 网关 / 传感器 / 语音 AI / 电机 / 量产 / 教育机器人 / MicroPython / Modbus 主机）见 §9；#125–138 BLE 小程序外设见 §9.9；#139–153 POV 风扇屏见 §9.10；#154–165 ESP32-CAM 双机小车见 §9.11；#166–173 Wi-Fi NAT 中继见 §9.12；#174–187 IoT 浇水控制器见 §9.13；#188–193 IDF 轨摄像头见 §9.14；#194–203 力反馈旋钮见 §9.15；#204–215 掌机/多 App 模拟器见 §9.16；#216–223 量产烧录/分发见 §9.17；#224–226 SPI 屏驱动见 §9.18；#227–238 写字机/闭环运动控制见 §9.19；#239–250 LTE 短信寻呼机见 §9.20；#251–256 消费云控/巴法云见 §9.21；#257–266 以太网见 §9.22；#267–278 USB-OTG/TinyUSB 见 §9.23。
 
 | 症状关键词 | 先查 | pitfall |
 |---|---|---|
@@ -515,6 +515,30 @@ A fatal error occurred: Failed to connect to ESP32-C3: No serial data received.
 | SPI 要 60MHz 实测 40 | GPSPI 整数分频 | 261 |
 | 事件回调双发 | 弃用 register 无句柄 | 262 |
 | 驱动好了 DHCP 永远不来 | glue/attach 静默失败 | 263 |
-| 保存 UDP 主机后 boot loop | socket 早于 netif_init | 264 |
-| 纯有线固件随机数弱 | 熵源与 ADC/I2S 冲突 | 265 |
-| 自写 RX 钩子随机崩 | IRAM/所有权/L2 TAP | 266 |
+| 257 | 【以太网】RMII 板烧录失灵 | GPIO0 双身份 | 257 |
+| 258 | 【以太网】MDIO 读全 0xFF | PHY 电源未先稳定 | 258 |
+| 259 | 【以太网】PHY 复位行为诡异 | reset 脚实为 modem 复位 | 259 |
+| 260 | 【以太网】eth install 后复位循环 | 引脚错+ESP_ERROR_CHECK abort | 260 |
+| 261 | 【以太网】SPI 60MHz 实测 40MHz | GPSPI 整数分频 | 261 |
+| 262 | 【以太网】事件回调双份分发 | 弃用 register 堆叠 handler | 262 |
+| 263 | 【以太网】驱动装好等不到 DHCP | glue/attach 失败被吞 | 263 |
+| 264 | 【以太网】保存 UDP 主机后 boot loop | socket 早于 netif_init | 264 |
+| 265 | 【以太网】纯有线固件随机数弱 | 熵源与 ADC/I2S 冲突 | 265 |
+| 266 | 【以太网】自写 RX 钩子随机崩 | IRAM/所有权/L2 TAP | 266 |
+
+### 9.23 USB-OTG / TinyUSB（267–278，源：usb-otg-tinyusb.md）
+
+| 症状 | 先查 | 坑号 |
+|---|---|---|
+| 【USB】复合设备 Windows 枚举失败/叹号 | device descriptor 缺 IAD 三元组 | 267 |
+| 【USB】CDC 回调里 flush 后卡死 | TinyUSB 推迟 endpoint 冲刷到回调返回 | 268 |
+| 【USB】开 HID/MIDI 后 install 报 INVALID_ARG | 无默认 config descriptor，须自写 | 269 |
+| 【USB】产品字符串被截断 | MAX_DESC_BUF_SIZE=32 静默截断 | 270 |
+| 【USB】CDC 能发不能收 | EP_BUFSIZE > RX_BUFSIZE 仅警告 | 271 |
+| 【USB】v3 升级后 suspend 回调冲突/丢失 | 组件已实现 tud_suspend_cb | 272 |
+| 【USB】改 class 组合后主机识别错乱 | VID/PID 缓存驱动 | 273 |
+| 【USB】双 CDC 第二口不通 | 接口/EP enum 顺序错位 | 274 |
+| 【USB】自供电反复掉线 | vbus_monitor_io 缺失/错误 | 275 |
+| 【USB】S2/S3 用 HS 宏编译失败 | FS-only 防呆设计 | 276 |
+| 【USB】U 盘模式文件系统损坏 | 介质双面同时访问 | 277 |
+| 【USB】主机 ALL_CLIENTS 模式 CDC 卡死 | install/handle/uninstall 不同任务 | 278 |

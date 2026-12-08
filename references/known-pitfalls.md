@@ -1,7 +1,7 @@
 # 已知坑清单（种子版，按使用逐步实测补充）
 
 > 何时读：编译/烧录/运行出现任何异常症状，按关键词先来本表对号入座；报文→编号映射见 symptom-quickref.md。
-> 状态：知识沉淀（#1–35 对齐官方文档、#82–93 源自用户提供的《ESP32 软件开发避坑手册（量产级）》文档，均未上板实测；**#36–81、#94–223、#227–250 源自已上板工程**（用户提供的真实硬件运行项目，含 MicroPython 商用工程、Modbus 主机库、BLE 小程序外设、POV 风扇屏、ESP32-CAM 双机小车、Wi-Fi NAT 中继路由、IoT 浇水控制器、ESP-IDF 摄像头图传、力反馈旋钮、多 App 模拟器掌机、量产烧录分发包、写字机闭环运动平台与 LTE 短信寻呼机）；#224–226 为 SPI 屏驱动类（文档对齐+库内工程聚合，未逐款复测）。API/报文对齐 ESP-IDF 5.5.x / arduino-esp32 4.1.x 官方文档）
+> 状态：知识沉淀（#1–35 对齐官方文档、#82–93 源自用户提供的《ESP32 软件开发避坑手册（量产级）》文档，均未上板实测；**#36–81、#94–223、#227–250 源自已上板工程**（用户提供的真实硬件运行项目，含 MicroPython 商用工程、Modbus 主机库、BLE 小程序外设、POV 风扇屏、ESP32-CAM 双机小车、Wi-Fi NAT 中继路由、IoT 浇水控制器、ESP-IDF 摄像头图传、力反馈旋钮、多 App 模拟器掌机、量产烧录分发包、写字机闭环运动平台与 LTE 短信寻呼机）；#224–226 为 SPI 屏驱动类（文档对齐+库内工程聚合，未逐款复测）；#251–256 消费云控/巴法云、#257–266 以太网 RMII/SPI、#267–278 USB-OTG/TinyUSB 为官方仓库与实战工程源码精读类（未上板复测）。API/报文对齐 ESP-IDF 5.5.x / arduino-esp32 4.1.x 官方文档）
 
 条目格式：`编号. 症状 | 根因 | 修法`（表格呈现）。编号稳定，实测补充只追加不改号。
 
@@ -472,5 +472,22 @@ S），量产一机一密；镜像内不留凭据 |
 | 264 | 【以太网】保存 syslog/UDP 主机后每次重启都 boot loop | socket 在 esp_netif_init 之前打开，lwIP tcpip 线程未起（tcpip_send_msg_wait_sem assert） | socket 类初始化放 esp_netif_init 之后 |
 | 265 | 【以太网】纯有线固件加 ADC/I2S 后随机数变弱 | bootloader_random_enable 开着 SAR/I2S0 熵源与用户 ADC/I2S 冲突（无 WiFi/BT 时必须开熵源） | 构型级取舍：用 ADC/I2S 前显式关熵源，或接受弱随机 |
 | 266 | 【以太网】自写 RX 帧钩子随机崩溃 | 非 IRAM/转发后乱 free buf/与 CONFIG_ESP_NETIF_L2_TAP 冲突 | 钩子四铁律：IRAM+无锁零分配、esp_netif_receive 拿走 buf 只转发一次、seqlock 读 IP、L2 TAP 用 #error 拦 |
+
+### USB-OTG / TinyUSB 类（267–278，源：usb-otg-tinyusb.md · esp-usb 官方仓库精读）
+
+| 坑号 | 症状 | 根因 | 修法 |
+|---|---|---|---|
+| 267 | 【USB】复合设备（CDC+MSC/HID 等）插上 Windows 枚举失败/设备管理器叹号/系统报错 | device descriptor 缺 IAD 三元组：class 必须 TUSB_CLASS_MISC(0xEF)/MISC_SUBCLASS_COMMON(2)/MISC_PROTOCOL_IAD(1)，USB 规范对 IAD 复合设备的要求 | 三元组照 §3.2 填；自定义 composite 同样适用（tinyusb.h 注释明示） |
+| 268 | 【USB】在 callback_rx 里 write_flush(timeout) 后任务卡住超时返回 | TinyUSB 会推迟 endpoint 冲刷直到回调返回——回调内 flush 带超时=自死锁 | 回调只 queue/置标志；flush 交用户任务（esp_tinyusb 头文件注释明示此陷阱） |
+| 269 | 【USB】menuconfig 开了 HID/MIDI/Vendor 后 install 报 ESP_ERR_INVALID_ARG「configuration descriptor must be provided」 | esp_tinyusb 默认 config descriptor 只覆盖 CDC/MSC/MTP/NCM；其余 class 必须自写 `.descriptor.full_speed_config` | 自写 TUD_*_DESCRIPTOR 数组传入；模板见 usb-otg-tinyusb.md §3.3 |
+| 270 | 【USB】产品字符串后半截被截断（主机看到不完整名） | tud_descriptor_string_cb 静态缓冲 MAX_DESC_BUF_SIZE=32（含头），ASCII→UTF-16 转换前 strnlen 截到 31 字符，无告警 | 字符串控制在 31 字符内；要长串需自实现 string callback 或改库内常量 |
+| 271 | 【USB】CDC 能发不能收（或收全是残包） | menuconfig 里 CFG_TUD_CDC_EP_BUFSIZE > CFG_TUD_CDC_RX_BUFSIZE，编译只出 #warning「RX 路径不正确，仅限纯发送」不报错 | 调大 CONFIG_TINYUSB_CDC_RX_BUFSIZE ≥ EP_BUFSIZE；把该 #warning 当 error 处理 |
+| 272 | 【USB】升 esp_tinyusb v3 后链接报 tud_suspend_cb/tud_resume_cb 重复定义，或 suspend 事件不再到达应用 | v3 组件自己实现了这两个回调并转成 TINYUSB_EVENT_SUSPENDED/RESUMED，应用再定义即冲突 | 删应用侧 tud_suspend_cb/tud_resume_cb；统一在 tinyusb_config_t.event_cb 处理 |
+| 273 | 【USB】同一块板改了 class 组合（如加 MSC）后插主机识别异常/驱动错乱 | 主机按 VID+PID 缓存驱动：默认 PID=0x4000|class bitmap，组合一变 PID 变——但用户如果固定了自定义 PID 又改组合，主机用旧驱动解析新接口 | 改 class 组合就换 PID（或用默认 bitmap PID 自动变）；bcdDevice 递增也可强制主机重枚举 |
+| 274 | 【USB】双 CDC（CDC_COUNT=2）第二口主机收不到/数据错位 | 接口号与 EP 号由 enum 顺序自动分配：CDC0=itf0/1(notif 0x81,data 0x02/0x82)，CDC1=itf2/3(0x83,0x04/0x84)——config descriptor 里的 TUD_CDC_DESCRIPTOR 参数写错位 | 照 usb_descriptors.c enum 顺序写：ITF_NUM_CDC→DATA→CDC1→DATA1；模板直接抄 test_cdc.c |
+| 275 | 【USB】自供电设备插主机反复枚举/掉线 | self_powered=true 但 vbus_monitor_io 没给或脚选错；P4 HS 口/S31 的 VBUS 硬件不能自动监测，必须显式 GPIO 监视 | 给对 vbus_monitor_io；P4 HS+S31 走 tinyusb_vbus_monitor 显式初始化（组件内部已处理，条件是 io 有效） |
+| 276 | 【USB】S2/S3 上调 TINYUSB_CONFIG_HIGH_SPEED() 直接编译失败 | 防呆设计：FS-only 芯片上该宏故意不定义，让误用编译期暴露 | S2/S3 用 TINYUSB_DEFAULT_CONFIG()（自动 FS）；HS 需求换 P4/S31 |
+| 277 | 【USB】U 盘模式（MSC）用一阵后文件系统损坏 | 同一介质双面访问：USB 主机侧与本地 FATFS 同时读写——tud_mount_cb/umount_cb 只切"挂载权"，不挡应用在切换前后瞬时写 | 应用侧自加互斥：ATTACHED 后停止本地写、DETACHED 回调后延迟再恢复本地访问 |
+| 278 | 【USB】主机 ALL_CLIENTS 事件模式下 CDC-ACM open 卡死/事件不响应 | 该模式下驱动不建私任务，install/handle_events/uninstall 必须同一任务上下文顺序调用，跨任务调用破坏内部状态机 | 三个调用钉在同一个任务里（README 明示）；或换 PER_CLIENT 模式换 RAM |
 
 使用约定：新坑追加编号＋症状原文，标注「未实测/已实测」；实测后把「以官方文档为准」替换为实测值。
