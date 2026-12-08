@@ -1,7 +1,7 @@
 # 已知坑清单（种子版，按使用逐步实测补充）
 
 > 何时读：编译/烧录/运行出现任何异常症状，按关键词先来本表对号入座；报文→编号映射见 symptom-quickref.md。
-> 状态：知识沉淀（#1–35 对齐官方文档、#82–93 源自用户提供的《ESP32 软件开发避坑手册（量产级）》文档，均未上板实测；**#36–81、#94–223、#227–250 源自已上板工程**（用户提供的真实硬件运行项目，含 MicroPython 商用工程、Modbus 主机库、BLE 小程序外设、POV 风扇屏、ESP32-CAM 双机小车、Wi-Fi NAT 中继路由、IoT 浇水控制器、ESP-IDF 摄像头图传、力反馈旋钮、多 App 模拟器掌机、量产烧录分发包、写字机闭环运动平台与 LTE 短信寻呼机）；#224–226 为 SPI 屏驱动类（文档对齐+库内工程聚合，未逐款复测）；#251–256 消费云控/巴法云、#257–266 以太网 RMII/SPI、#267–278 USB-OTG/TinyUSB、#279–300 ESP-NOW Mesh 组网（FDRS）为官方仓库与实战工程源码精读类（未上板复测）；#301–320 量产安全类（Secure Boot V2 / Flash Encryption / NVS 加密 / eFuse / RMA，esp-idf examples/security 与 esp_secure_cert_mgr 官方源码精读，未上板复测）。API/报文对齐 ESP-IDF 5.5.x / arduino-esp32 4.1.x 官方文档）
+> 状态：知识沉淀（#1–35 对齐官方文档、#82–93 源自用户提供的《ESP32 软件开发避坑手册（量产级）》文档，均未上板实测；**#36–81、#94–223、#227–250 源自已上板工程**（用户提供的真实硬件运行项目，含 MicroPython 商用工程、Modbus 主机库、BLE 小程序外设、POV 风扇屏、ESP32-CAM 双机小车、Wi-Fi NAT 中继路由、IoT 浇水控制器、ESP-IDF 摄像头图传、力反馈旋钮、多 App 模拟器掌机、量产烧录分发包、写字机闭环运动平台与 LTE 短信寻呼机）；#224–226 为 SPI 屏驱动类（文档对齐+库内工程聚合，未逐款复测）；#251–256 消费云控/巴法云源自用户提供的工程（上板状态未核实，坑为源码转写）；#257–266 以太网 RMII/SPI 与 #267–278 USB-OTG/TinyUSB 为 espressif 官方仓库源码精读，#279–300 ESP-NOW Mesh 组网（FDRS）为社区仓库源码精读，#301–320 量产安全类（Secure Boot V2 / Flash Encryption / NVS 加密 / eFuse / RMA）为 esp-idf examples/security 与 esp_secure_cert_mgr 官方源码精读，均未上板复测。API/报文对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档）
 
 条目格式：`编号. 症状 | 根因 | 修法`（表格呈现）。编号稳定，实测补充只追加不改号。
 

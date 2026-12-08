@@ -2,6 +2,32 @@
 
 格式：面向技能使用者与贡献者的变更摘要；工程级细节见 ROADMAP.md 各轮沉淀表。
 
+## 1.3.0（2026-12-09）
+
+四域官方/社区源码精读扩容（36→40 份文档，坑 256→320 条；零破坏性变更，老用户更新即纯增益）：
+
+- **新增源码精读文档 4 份**（用户 m08356 四域推荐清单全闭环）：
+  - 以太网 ethernet-rmii.md（#257–266）：RMII 完整初始化配方（PHY 先上电/GPIO0
+    50MHz strapping 双身份）、W5500 GPSPI 整数分频实证（40..79 全落 40）、
+    以太网事件流 instance 纪律、L2 入口钩子四铁律、熵源互斥；
+  - USB-OTG/TinyUSB usb-otg-tinyusb.md（#267–278）：esp_tinyusb v3 安装全字段
+    （FS/HS 芯片宏防呆）、descriptor 体系（IAD 复合/PID class bitmap/32 字截断）、
+    CDC-ACM 配方、MSC 双面访问纪律、PM 与远程唤醒、主机栈速查、v2→v3 迁移；
+  - ESP-NOW Mesh espnow-mesh-fdrs.md（#279–300）：FDRS 网关链式定向路由、
+    LoRa+ESP-NOW 双传输、DataReading 帧与类型码、授时链仲裁、22 条源码实锤坑；
+  - 量产安全 secure-boot-flash-encryption.md（#301–320）：Secure Boot V2 签名链、
+    Flash Encryption 产线命令族、NVS 加密 HMAC 双路线、Key Manager PSA opaque、
+    JTAG 三层禁用与 RMA token、出厂预配证书 TLV、QEMU 产线演练。
+- **AI Skill 工程规范对照落地**（a1d64cd）：description 否定边界与平台互斥判据、
+  提示词注入防护、evals 扩至 4 正+3 负+3 边界并首次实跑 6 探针
+  （误触发 0/6、负例 3/3 PASS）。
+- **症状速查映射**扩至 #1–320 全量（新增 §9.22–§9.25 四类子表）。
+- **known-pitfalls 头部口径修正**：巴法云 #251–256 归回用户工程类（原误归
+  源码精读类）；API 对齐版本统一为 ESP-IDF 5.3.x / arduino-esp32 3.x
+  （原文档误写 5.5.x / 4.1.x）。
+- **description 瘦身**：7009→6158 字节纯去重（能力括注精简+触发词跨段重复
+  删除 33 处），词条零删除，匹配覆盖不变（校验 60 词全存活）。
+
 ## 1.2.0（2026-12-07）
 
 六轮实战沉淀扩容（29→36 份文档，坑 203→256 条；零破坏性变更，老用户更新即纯增益）：
