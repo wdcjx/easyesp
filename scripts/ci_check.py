@@ -88,18 +88,32 @@ for rel, verdict, exp_v, exp_w in BASELINE:
     check(f"validator: {rel} -> {verdict} V={exp_v} W={exp_w}",
           ok, f"实际 {got_verdict} V={got_v} W={got_w}" if not ok else '')
 
-# ---------- 2. references <-> SKILL.md 资源表 ----------
+# ---------- 2. references <-> 资源索引（index.md，v1.4.0 迁出 SKILL.md）----------
 skill_path = os.path.join(ROOT, 'SKILL.md')
 skill = open(skill_path, encoding='utf-8').read()
-listed = set(re.findall(r'`(references/[A-Za-z0-9._-]+\.md)`', skill))
+index_path = os.path.join(ROOT, 'references', 'index.md')
+index_doc = open(index_path, encoding='utf-8').read() if os.path.exists(index_path) else ''
+check('references/index.md 存在且被 SKILL.md 引用',
+      bool(index_doc) and 'references/index.md' in skill,
+      'SKILL.md 未指向 index.md' if 'references/index.md' not in skill else '')
+listed = set(re.findall(r'`(references/[A-Za-z0-9._-]+\.md)`', skill + '\n' + index_doc))
 actual = {f'references/{f}' for f in os.listdir(os.path.join(ROOT, 'references'))
-          if f.endswith('.md')}
+          if f.endswith('.md') and f != 'index.md'}  # index.md 是索引自身，不要求登记
 missing_files = sorted(listed - actual)
 unlisted = sorted(actual - listed)
 check('SKILL.md 资源表 -> 文件存在', not missing_files,
       f'表中有但文件缺失: {missing_files}' if missing_files else '')
-check('references/ 文件全部登记在 SKILL.md', not unlisted,
+check('references/ 文件全部登记在资源索引', not unlisted,
       f'未登记: {unlisted}' if unlisted else '')
+
+# ---------- 2b. validator 文案与实现一致（docstring 扩展名 == EXTS 实现）----------
+val_src = open(os.path.join(ROOT, 'scripts', 'validate_esp_generated.py'),
+               encoding='utf-8').read()
+m_exts = re.search(r'exts\s*=\s*\(([^)]*)\)', val_src)
+impl_exts = sorted(re.findall(r'\.[a-z]+', m_exts.group(1))) if m_exts else []
+doc_exts = sorted(set(re.findall(r'\.(?:c|ino|cpp|h)\b', val_src.split('"""')[1] if '"""' in val_src else '')))
+check('validator 文案扩展名 == EXTS 实现', impl_exts == doc_exts and bool(impl_exts),
+      f'doc {doc_exts} != impl {impl_exts}' if impl_exts != doc_exts else '')
 
 # ---------- 3. known-pitfalls 编号连续（表格格式 | N | 症状 | 根因 | 修法 |） ----------
 kp_path = os.path.join(ROOT, 'references', 'known-pitfalls.md')
@@ -118,7 +132,7 @@ check(f'README 坑计数声明 == 实际 {len(nums)} 条',
       f'声明值 {sorted(declared)} != 实际 {len(nums)}' if declared != {len(nums)} else '')
 
 # ---------- 5. README 知识文档计数一致 ----------
-ref_count = len(actual)
+ref_count = len(actual)  # 知识文档：references/*.md 不含 index.md 索引
 declared_refs = set(int(n) for n in re.findall(r'(\d+)\s*份知识文档', readme))
 check(f'README 知识文档计数声明 == 实际 {ref_count} 份',
       declared_refs == {ref_count},

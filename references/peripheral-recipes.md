@@ -161,7 +161,7 @@ static adc_cali_handle_t s_cali;
 #define ADC_CH ADC_CHANNEL_4  // esp32=GPIO32；s3=GPIO5；c3=GPIO4
 void adc_init(void) {
     adc_oneshot_unit_init_cfg_t init = { .unit_id = ADC_UNIT_1, .ulp_mode = ADC_ULP_MODE_DISABLE };
-    ESP_ERROR_CHECK(adc_oneshot_new_adc_unit(&init, &s_adc));
+    ESP_ERROR_CHECK(adc_oneshot_new_unit(&init, &s_adc));  // 5.3 实名；写 adc_oneshot_new_adc_unit 是常见笔误（不存在该符号）
     adc_oneshot_chan_cfg_t ch = { .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_DEFAULT };
     ESP_ERROR_CHECK(adc_oneshot_config_channel(s_adc, ADC_CH, &ch));
     adc_cali_line_fitting_config_t cali = { .unit_id = ADC_UNIT_1, .atten = ADC_ATTEN_DB_12 };
@@ -171,14 +171,14 @@ int adc_read_mv_avg(int n) {  // 均值滤波；-1=读失败
     int raw = 0, mv = 0; long sum = 0;
     for (int i = 0; i < n; i++) {
         if (adc_oneshot_read(s_adc, ADC_CH, &raw) != ESP_OK) return -1;
-        if (adc_cali_raw_to_voltage(s_cali, raw, &mv) != ESP_OK) mv = raw * 3100 / 4095;  // 粗算
+        if (adc_cali_raw_to_voltage(s_cali, raw, &mv) != ESP_OK) mv = raw * ADC_FS_MV / 4095;  // 粗算回退：esp32/s3 满量程≈3.1V、c3≈2.5V，按芯片定 ADC_FS_MV
         sum += mv;
     }
     return (int)(sum / n);
 }
 ```
 
-坑：ADC2 与 Wi-Fi 冲突铁律（Wi-Fi 运行时采样失败），共存模拟量一律接 ADC1；ATTEN_DB_12 典型量程 0–2.4V（esp32）/0–3.1V（s3/c3），近满量程非线性明显（数据手册典型值）。Arduino：`analogReadMilliVolts()`。
+坑：ADC2 与 Wi-Fi 冲突铁律（Wi-Fi 运行时采样失败），共存模拟量一律接 ADC1；ATTEN_DB_12 典型量程 0–2.4V（esp32 线性区约 0–2.45V）/0–3.1V（s3）/0–2.5V（c3，别按 3.1V 设计分压——采锂电 4.2V 需 ≥2:1 分压留裕量），近满量程非线性明显（数据手册典型值）；C3 量程以官方 ADC 章节推荐值为准。Arduino：`analogReadMilliVolts()`。
 
 ## 8. WS2812（led_strip 组件）
 

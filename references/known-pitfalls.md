@@ -544,4 +544,10 @@ S），量产一机一密；镜像内不留凭据 |
 | 319 | 【安全】esp_secure_cert 写 API/secure verification 编译直接报错 | 两者硬门槛 IDF ≥ 5.3（CMake FATAL_ERROR，非运行时判断） | 升级 IDF≥5.3 或关闭对应 CONFIG |
 | 320 | 【安全】拉取 esp_secure_cert_mgr 报 404 / 找不到分支 | 该仓库默认分支是 main（非 master）；trees API 按 master 查必 404 | git/API 均用 main；组件管理器走 components.espressif.com |
 
+## ADC/传感器文档校准类（321）
+
+| # | 症状 | 根因 | 修法 |
+|---|---|---|---|
+| 321 | 【ADC】照抄文档写 `adc_oneshot_new_adc_unit()` 编译报 undefined reference；C3 按 0–3.1V 设计分压近满量程读数失真 | 5.3 实际函数名是 `adc_oneshot_new_unit`（`_adc_unit` 是社区常见笔误）；C3 在 12dB 衰减下推荐量程约 0–2.5V，与 S3 的 0–3.1V 不可混用 | 头文件 esp_adc/adc_oneshot.h 为准（正例评测探针 m09207 实锤修正：peripheral-recipes.md §7 已同步改）；采锂电 4.2V 用 ≥2:1 分压留 20% 裕量 |
+
 使用约定：新坑追加编号＋症状原文，标注「未实测/已实测」；实测后把「以官方文档为准」替换为实测值。

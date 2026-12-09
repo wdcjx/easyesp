@@ -4,7 +4,7 @@
 validate_esp_generated.py — ESP32（ESP-IDF / Arduino）生成代码工程纪律检查（启发式静态检查）
 
 用法：
-    python validate_esp_generated.py main.c bsp_sensor.c ...    # 检查指定 .c/.ino 文件
+    python validate_esp_generated.py main.c bsp_sensor.c ...    # 检查指定 .c/.ino/.cpp/.h 文件
     python validate_esp_generated.py --dir output/              # 递归检查目录下全部 .c/.ino/.cpp/.h
 
 退出码：0 = 无 VIOLATION（WARNING 允许存在）
@@ -51,9 +51,9 @@ KEYWORDS = {
 
 FUNC_RE = re.compile(
     r"(?m)^[ \t]*(?:static\s+)?(?:virtual\s+)?(?:inline\s+)?(?:[A-Za-z_]\w*[\s\*]+)+"
-    r"(?P<name>[A-Za-z_]\w*)\s*\((?P<params>[^;{}]*)\)\s*(?:override\s*|noexcept\s*)?\{"
+    r"(?P<name>[A-Za-z_]\w*)\s*\((?P<params>[^;{}]*)\)\s*(?:(?:const|override|noexcept|final)\s*)*\{"
 )  # 返回类型与 IRAM_ATTR 等属性可任意多 token，函数名=最后一个 token；
-# 允许行首缩进与 C++ 方法尾部 override/noexcept，兼容类内 BLE 回调方法定义
+# 允许行首缩进与 C++ 方法尾部 const/override/noexcept/final 限定符（BLE 回调方法常带 const）
 DECL_RE = re.compile(
     r"(?m)^(?:static\s+)?(?:const\s+)?(?P<vol>volatile\s+)?"
     r"(?:unsigned\s+|signed\s+)?(?:[A-Za-z_]\w*[\s\*]+)+"
@@ -108,7 +108,7 @@ RTOS_TASK_API_MAP = {
 }
 
 # ---- 规则 ID（消息正则 → 稳定 ID；失配返回 R0 由单测抓住，消息措辞不许随手改）----
-VALIDATOR_VERSION = "1.1.0"
+VALIDATOR_VERSION = "1.2.0"
 RULE_TABLE = [
     (r"ICACHE_RAM_ATTR|loop\(\) 内出现|loop\(\) 有 while|ledcSetup",        "R11"),
     (r"缺少 IRAM_ATTR",                                                       "R1"),
@@ -175,10 +175,10 @@ def cross_check(manifests, findings):
 # FromISR API（反向：任务上下文禁止）
 FROMISR_API_RE = re.compile(r"\b([A-Za-z_]\w*FromISR)\s*\(")
 
-# 真 ISR 内的阻塞/违规调用
+# 真 ISR 内的阻塞/违规调用（调用形态：避免误伤同名的标识符/变量）
 ISR_BLOCK_CALL_RE = re.compile(
     r"(?i)\b(vTaskDelay|vTaskDelayUntil|ets_delay_us|delay|delayMicroseconds|"
-    r"printf|puts|sprintf|snprintf|scanf|gets|ESP_LOG[EWIDV])\b"
+    r"printf|puts|sprintf|snprintf|scanf|gets|ESP_LOG[EWIDV])\s*\("
 )
 ISR_HEAP_RE = re.compile(r"\b(malloc|calloc|realloc|free)\s*\(")
 ISR_NVS_RE = re.compile(r"\b(nvs_set_\w+|nvs_commit|nvs_erase(?:_key|_all)?)\s*\(")
@@ -232,14 +232,25 @@ TARGET_GPIO_RULES = {
     "esp32s3": {"max": 48, "missing": set(), "warn": {22, 23, 24, 25}},
     "esp32c3": {"max": 21, "missing": set(), "warn": set(range(11, 20))},
 }
-# 代码侧 GPIO 使用证据：IDF 的 GPIO_NUM_n 枚举 + Arduino 首参为纯数字的引脚调用
+# 代码侧 GPIO 使用证据：IDF 的 GPIO_NUM_n 枚举 + Arduino 首参为数字/引脚宏的调用
 GPIO_NUM_RE = re.compile(r"\bGPIO_NUM_(\d+)\b")
 ARDUINO_PIN_CALL_RES = [
-    re.compile(r"\bpinMode\s*\(\s*(\d+)\s*,"),
-    re.compile(r"\bdigitalWrite\s*\(\s*(\d+)\s*,"),
-    re.compile(r"\bledcAttach\s*\(\s*(\d+)\s*,"),
-    re.compile(r"\bdigitalPinToInterrupt\s*\(\s*(\d+)\s*\)"),
+    re.compile(r"\bpinMode\s*\(\s*(\w+)\s*,"),
+    re.compile(r"\bdigitalWrite\s*\(\s*(\w+)\s*,"),
+    re.compile(r"\bdigitalRead\s*\(\s*(\w+)\s*\)"),
+    re.compile(r"\banalogRead\s*\(\s*(\w+)\s*\)"),
+    re.compile(r"\banalogWrite\s*\(\s*(\w+)\s*,"),
+    re.compile(r"\bledcAttach\s*\(\s*(\w+)\s*,"),
+    re.compile(r"\bledcAttachPin\s*\(\s*(\w+)\s*,"),
+    re.compile(r"\bledcWrite\s*\(\s*(?:\w+\s*,\s*)?(\w+)\s*\)"),
+    re.compile(r"\btouchRead\s*\(\s*(\w+)\s*\)"),
+    re.compile(r"\bdigitalPinToInterrupt\s*\(\s*(\w+)\s*\)"),
 ]
+# GPIO 置位掩码证据：1ULL << n / 1UL << n / 1 << n（gpio_config/pin_bit_mask 惯用式）。
+# 仅用于 M2 存在性核对：通用位标志也用 1<<n，进 M4 会误报"未声明"。
+GPIO_BITMASK_RE = re.compile(r"\b1[Uu]?[Ll]{0,2}\s*<<\s*(\d+)\b")
+# 值宏表：#define NAME 数字（引脚宏/栈深宏共用；用于把 pinMode(LED_PIN,..) 解析到编号）
+DEFINE_RE = re.compile(r"(?m)^\s*#\s*define\s+([A-Za-z_]\w*)(?:\([^)\n]*\))?[ \t]+(.+?)(?=\n|$)")
 
 
 def parse_manifest(raw_text):
@@ -273,13 +284,22 @@ def blank_keep_newlines(match):
     return re.sub(r"[^\n]", " ", match.group(0))
 
 
+# 统一词法扫描：注释/字符串/字符在同一遍内按最左优先交替匹配。
+# 顺序处理（先字符串后字符）时 char c='"' 的引号会被当成字符串起点，与后续
+# ESP_LOGI("t" 的开引号配成假字符串，把中间的 vTaskDelay/ESP_LOGI 全部抹白
+# （实锤：R3/R4/R5 同时静默）。交替匹配让每个 token 从其真实起点消费。
+NEUTRALIZE_TOKEN_RE = re.compile(
+    r"/\*.*?\*/"                     # /* ... */ 块注释
+    r"|//[^\n]*"                     # // 行注释
+    r"|\"(?:\\.|[^\"\\\n])*\""       # "..." 字符串（\续行经 \\. 消费）
+    r"|'(?:\\.|[^'\\\n])*'",         # '...' 字符字面量
+    re.S,
+)
+
+
 def neutralize(text):
-    """注释和字符串替换为等长空白，保留行号与偏移。"""
-    text = re.sub(r"/\*.*?\*/", blank_keep_newlines, text, flags=re.S)
-    text = re.sub(r"//[^\n]*", blank_keep_newlines, text)
-    text = re.sub(r'"(?:\\.|[^"\\])*"', blank_keep_newlines, text)
-    text = re.sub(r"'(?:\\.|[^'\\])*'", blank_keep_newlines, text)
-    return text
+    """注释/字符串/字符字面量统一替换为等长空白，保留行号与偏移。"""
+    return NEUTRALIZE_TOKEN_RE.sub(blank_keep_newlines, text)
 
 
 def line_of(text, pos):
@@ -350,6 +370,30 @@ def in_spans(pos, spans):
     return any(a <= pos <= b for a, b in spans)
 
 
+def collect_globals(text):
+    """收集本文件非 extern 的文件级全局定义：[(name, is_volatile, line)]。
+    只扫函数体之外的区间（避免误收形参/局部变量）；main() 用它建全工程表，
+    analyze() 用它取本文件定义——跨文件 ISR/全局配对由此可行（V1）。"""
+    spans = sorted((m.start(), match_brace(text, m.end() - 1))
+                   for m in FUNC_RE.finditer(text))
+    out = []
+    prev = 0
+    for s, e in spans:
+        seg = text[prev:s]
+        for dm in DECL_RE.finditer(seg):
+            if dm.group(0).lstrip().startswith("extern"):
+                continue
+            out.append((dm.group("name"), bool(dm.group("vol")),
+                        line_of(text, prev + dm.start("name"))))
+        prev = e + 1
+    for dm in DECL_RE.finditer(text[prev:]):
+        if dm.group(0).lstrip().startswith("extern"):
+            continue
+        out.append((dm.group("name"), bool(dm.group("vol")),
+                    line_of(text, prev + dm.start("name"))))
+    return out
+
+
 def analyze(path, text, findings, project):
     fname = path.name
 
@@ -372,23 +416,13 @@ def analyze(path, text, findings, project):
         })
 
     spans = sorted((f["start"], f["close"]) for f in funcs)
-    globals_list = []  # (name, is_volatile, line)
-    prev = 0
-    for s, e in spans:
-        seg = text[prev:s]
-        for dm in DECL_RE.finditer(seg):
-            if dm.group(0).lstrip().startswith("extern"):
-                continue
-            globals_list.append(
-                (dm.group("name"), bool(dm.group("vol")), line_of(text, prev + dm.start("name")))
-            )
-        prev = e + 1
-    for dm in DECL_RE.finditer(text[prev:]):
-        if dm.group(0).lstrip().startswith("extern"):
-            continue
-        globals_list.append(
-            (dm.group("name"), bool(dm.group("vol")), line_of(text, prev + dm.start("name")))
-        )
+    globals_list = collect_globals(text)  # 本文件定义；跨文件查 project["globals"]
+    # 值宏表（本文件）：#define NAME 数字 —— 引脚宏（V5）与栈深宏（R9）解析
+    num_macros = {}
+    for dm in DEFINE_RE.finditer(text):
+        nv = dm.group(2).strip()
+        if re.fullmatch(r"\d+", nv):
+            num_macros[dm.group(1)] = int(nv)
 
     # ---- ISR / 任务回调分类 ----
     reg_gpio = set()
@@ -465,6 +499,7 @@ def analyze(path, text, findings, project):
         calls = set(re.findall(r"([A-Za-z_]\w*)\s*\(", body))
         used = set(re.findall(r"[A-Za-z_]\w*", body)) - calls - KEYWORDS
         # R2 volatile（调用点行号）
+        local_g = {g_name for g_name, _, _ in globals_list}
         for g_name, g_vol, g_line in globals_list:
             if g_name in used and not g_vol:
                 um = re.search(r"\b%s\b" % re.escape(g_name), body)
@@ -472,6 +507,17 @@ def analyze(path, text, findings, project):
                 add(uline, VIOL,
                     f"ISR '{f['name']}' 访问了非 volatile 全局变量 '{g_name}'"
                     f"（声明于本文件第 {g_line} 行）：与中断共享的变量必须 volatile")
+        # R2 跨文件：定义在其他文件、本文件 ISR 访问的非 volatile 全局（V1 修复）
+        proj_globals = project.get("globals", {})
+        for g_name in sorted(used - local_g):
+            hits = proj_globals.get(g_name)
+            if hits and not all(gv for _, _, gv in hits):
+                um = re.search(r"\b%s\b" % re.escape(g_name), body)
+                uline = line_of(text, f["open"] + 1 + um.start()) if um else line0
+                src = "、".join(f"{fn}:{ln}" for fn, ln, _ in hits)
+                add(uline, VIOL,
+                    f"ISR '{f['name']}' 访问了非 volatile 全局变量 '{g_name}'"
+                    f"（定义于 {src}，跨文件）：与中断共享的变量必须 volatile")
         # R3 FromISR（调用点行号）
         for cm in re.finditer(r"\b([A-Za-z_]\w*)\s*\(", body):
             cname = cm.group(1)
@@ -487,10 +533,16 @@ def analyze(path, text, findings, project):
                 add(cline, VIOL,
                     f"ISR '{f['name']}' 调用了任务级 API '{cname}()'："
                     f"必须改用 '{repl}()'，并配合 portYIELD_FROM_ISR(woken)")
-        # R4 阻塞/堆/NVS/WiFi
+        # R4/R5 阻塞/堆/NVS/WiFi
         for cm in ISR_BLOCK_CALL_RE.finditer(body):
             add(line_of(text, f["open"] + 1 + cm.start()), VIOL,
                 f"ISR '{f['name']}' 内调用阻塞/打印 '{cm.group(1)}'：中断内禁止延时/printf/ESP_LOG/忙等")
+        # V3 修复：宏封装的阻塞调用（#define LOG_IT(x) printf(x) 绕过字面匹配）
+        for cm in re.finditer(r"\b([A-Za-z_]\w*)\s*\(", body):
+            if cm.group(1) in project.get("blocking_macros", set()):
+                add(line_of(text, f["open"] + 1 + cm.start()), VIOL,
+                    f"ISR '{f['name']}' 调用宏 '{cm.group(1)}'（宏体含阻塞/打印调用）："
+                    "中断内禁止延时/printf/忙等——请展开核对宏定义")
         for hm in ISR_HEAP_RE.finditer(body):
             add(line_of(text, f["open"] + 1 + hm.start()), VIOL,
                 f"ISR '{f['name']}' 内使用动态内存 '{hm.group(1)}()'：中断内禁止堆操作")
@@ -597,7 +649,11 @@ def analyze(path, text, findings, project):
         if len(args) < 3:
             continue
         stack_txt = args[2].strip()
-        num = re.fullmatch(r"(\d+)U?L?", stack_txt)
+        # 宏名解析：#define STACK_SIZE 4096 → 4096（V5 值宏表复用）
+        macro_hit = re.fullmatch(r"([A-Za-z_]\w*)", stack_txt)
+        resolved = str(num_macros[macro_hit.group(1)]) if (
+            macro_hit and macro_hit.group(1) in num_macros) else stack_txt
+        num = re.fullmatch(r"(\d+)U?L?", resolved)
         line = line_of(text, m.start())
         if num:
             n = int(num.group(1))
@@ -609,6 +665,11 @@ def analyze(path, text, findings, project):
                 add(line, WARN,
                     f"xTaskCreate* 栈深度 {n} 字节偏小：建议 2048 起步；"
                     "交付前用 uxTaskGetStackHighWaterMark 复核并说明")
+        elif not re.fullmatch(r"[+\-*/()\d\sUuLl]+", stack_txt):
+            # 非字面量（变量/函数调用/复杂表达式）：无法静态核对，显式要求人工
+            add(line, WARN,
+                f"xTaskCreate* 栈深度参数 '{stack_txt}' 非字面量：静态检查无法核对字节数，"
+                "请人工确认 ≥2048 字节（ESP32 栈单位是字节）")
 
     # ---- R10: NVS 先于 WiFi（工程级）----
     for m in re.finditer(r"\besp_wifi_init\s*\(", text):
@@ -708,14 +769,21 @@ def analyze(path, text, findings, project):
             add(mf["line"], VIOL,
                 f"MANIFEST target '{mf['target']}' 非法：必须是 esp32/esp32s3/esp32c3 之一"
                 "（target 必须与 idf.py set-target / 实际芯片一致）")
-        # 代码侧实际使用的 GPIO 集合
+        # 代码侧实际使用的 GPIO 集合：枚举 + Arduino 调用（数字/引脚宏均解析）
         used = {int(x) for x in GPIO_NUM_RE.findall(text)}
         for pin_re in ARDUINO_PIN_CALL_RES:
-            used |= {int(x) for x in pin_re.findall(text)}
+            for tok in pin_re.findall(text):
+                if tok.isdigit():
+                    used.add(int(tok))
+                elif tok in num_macros:
+                    used.add(num_macros[tok])
+        # 1ULL<<n 位掩码证据：仅用于 M2 存在性（通用位标志也用 1<<n，进 M4 会误报）
+        mask_pins = {int(x) for x in GPIO_BITMASK_RE.findall(text)}
         if mf["target"] in TARGET_GPIO_RULES:
             rule = TARGET_GPIO_RULES[mf["target"]]
-            for n in sorted(used):
-                pm = re.search(r"\bGPIO_NUM_%d\b" % n, text)
+            for n in sorted(used | mask_pins):
+                pm = (re.search(r"\bGPIO_NUM_%d\b" % n, text)
+                      or re.search(r"\b1[Uu]?[Ll]{0,2}\s*<<\s*%d\b" % n, text))
                 line = line_of(text, pm.start()) if pm else mf["line"]
                 if n > rule["max"] or n in rule["missing"]:
                     add(line, VIOL,
@@ -736,7 +804,8 @@ def analyze(path, text, findings, project):
             if undeclared:
                 add(mf["line"], WARN,
                     f"代码使用 GPIO {', '.join(map(str, undeclared))} 但未在 MANIFEST pins 声明："
-                    "分配表应是单一事实源，实际用到的引脚全部入表")
+                    "常见调用形式（GPIO_NUM_n/Arduino 引脚 API/引脚宏）已核对；"
+                    "经变量间接传脚或非常规 API 的用法请人工复核，分配表应是单一事实源")
 
 
 def main(argv=None):
@@ -744,18 +813,18 @@ def main(argv=None):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     ap = argparse.ArgumentParser(description="ESP32 生成代码工程纪律检查（启发式）")
-    ap.add_argument("files", nargs="*", help="要检查的 .c/.ino/.cpp 文件（多文件工程请一起传入）")
-    ap.add_argument("--dir", help="递归检查该目录下所有 .c/.ino/.cpp")
+    ap.add_argument("files", nargs="*", help="要检查的 .c/.ino/.cpp/.h 文件（多文件工程请一起传入）")
+    ap.add_argument("--dir", help="递归检查该目录下所有 .c/.ino/.cpp/.h")
     ap.add_argument("--format", choices=("text", "json"), default="text",
                     help="text=人读（默认）；json=机器读（规则 ID/行号/级别结构化输出）")
     args = ap.parse_args(argv)
 
-    exts = (".c", ".ino", ".cpp")
+    exts = (".c", ".ino", ".cpp", ".h")
     paths = [Path(p) for p in args.files]
     if args.dir:
         paths.extend(sorted(p for p in Path(args.dir).rglob("*") if p.suffix in exts))
     if not paths:
-        ap.error("请提供至少一个 .c/.ino 文件或 --dir 目录")
+        ap.error("请提供至少一个 .c/.ino/.cpp/.h 文件或 --dir 目录")
 
     SKIP_DIR_PARTS = ("build", "managed_components", ".pio", "third_party",
                       "middlewares", "libraries", "dependencies")
@@ -771,7 +840,19 @@ def main(argv=None):
             continue
         to_check.append(p)
     if not to_check:
-        print("结果: 无可检查文件")
+        # V6 修复：json 模式下"无文件"也必须输出 JSON（机器契约不能碎成纯文本）
+        if args.format == "json":
+            print(json.dumps({
+                "validator_version": VALIDATOR_VERSION,
+                "files_checked": 0, "skipped": skipped, "violations": 0,
+                "warnings": len(missing), "result": "NOFILES",
+                "findings": [{"file": f, "line": 0, "level": WARN, "rule": "R99", "message": msg}
+                             for f, msg in missing],
+            }, ensure_ascii=False, indent=2))
+        else:
+            print("结果: 无可检查文件")
+            for f, msg in missing:
+                print(f"  行0     [{WARN}] [R99] {msg}")
         return 2
 
     texts = {}
@@ -790,10 +871,23 @@ def main(argv=None):
 
     # 工程级事实：NVS 初始化是否存在于任意被检查文件
     combined = "\n".join(texts.values())
+    # 全工程全局定义表（V1）：name -> [(文件名, 行号, is_volatile)]
+    project_globals = {}
+    for p, t in texts.items():
+        for name, vol, ln in collect_globals(t):
+            project_globals.setdefault(name, []).append((p.name, ln, vol))
+    # 全工程阻塞宏表（V3）：#define 宏体含阻塞/打印调用 → 宏名
+    blocking_macros = set()
+    for t in texts.values():
+        for dm in DEFINE_RE.finditer(t):
+            if ISR_BLOCK_CALL_RE.search(dm.group(2)):
+                blocking_macros.add(dm.group(1))
     project = {
         "has_nvs_init": bool(re.search(r"\bnvs_flash_init\s*\(", combined)),
         "flags": set(re.findall(r"\bESP_INTR_FLAG_\w+", combined)),
         "manifests": manifests,
+        "globals": project_globals,
+        "blocking_macros": blocking_macros,
     }
 
     for fname, msg in missing:
