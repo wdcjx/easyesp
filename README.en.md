@@ -78,7 +78,7 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 | Path | Content |
 |---|---|
 | `SKILL.md` | Skill entry: mode routing, six-step workflow, 11 hard constraints, self-check list, resource table |
-| `references/` | 45 knowledge documents (full list below) |
+| `references/` | 50 knowledge documents (full list below) |
 | `templates/` | `main_idf.c` (IDF skeleton with EASYESP MANIFEST V1 pin block), `main_arduino.ino` (Arduino skeleton), `sdkconfig.defaults` (config baseline), `reference-skeleton.md` (standard reference-doc skeleton to copy) |
 | `scripts/validate_esp_generated.py` | Discipline checker: IRAM_ATTR/FromISR/critical-section direction/stack bytes/NVS-before-WiFi/BLE API in ISR/BLE callback blocking/Arduino loop/MANIFEST pin-declaration checks etc.; must have zero `VIOLATION`s before delivery; pure Python stdlib, no third-party deps |
 | `scripts/ci_check.py` | CI regression: 12 validator samples + cross-file manifest three-dir baseline + rule-level unit tests (`run_rule_tests.py`) + resource-table/pitfall-numbering/doc-count consistency checks |
@@ -92,11 +92,11 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 | `CONTRIBUTING.md` | Contribution guide: doc conventions, validator discipline, distillation workflow |
 
 <details>
-<summary><b>All 45 documents under references/</b> (plus index.md full index; click to expand)</summary>
+<summary><b>All 50 documents under references/</b> (plus index.md full index; click to expand)</summary>
 
 | Document | Content |
 |---|---|
-| `index.md` | Full resource index (45 docs + templates/scripts/examples/tests "when to read" index, moved out of SKILL.md in v1.4.0) |
+| `index.md` | Full resource index (50 docs + templates/scripts/examples/tests "when to read" index, moved out of SKILL.md in v1.4.0) |
 | `esp-idf-basics.md` | IDF project loop: layout / CMake component model / idf.py commands / menuconfig / partitions / logging |
 | `arduino-track.md` | Arduino track: installation / library management / API mapping to IDF / applicability boundaries |
 | `chip-family-notes.md` | Three-chip differences: cores / peripherals / memory / USB / selection cheatsheet |

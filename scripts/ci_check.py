@@ -165,6 +165,16 @@ check(f'evals 任务书 {len(eval_files)} 份（均含「必查规则」）',
       bool(eval_files) and not bad_eval,
       f'缺必查规则: {bad_eval}' if bad_eval else '')
 
+# ---------- 9. 版本一致性（审计 S3 防再犯：SKILL frontmatter == CHANGELOG 顶节） ----------
+skill_txt = open(os.path.join(ROOT, 'SKILL.md'), encoding='utf-8').read()
+m_skill_ver = re.search(r'^version:\s*"([0-9.]+)"\s*$', skill_txt, re.M)
+skill_ver = m_skill_ver.group(1) if m_skill_ver else '?'
+cl_txt = open(os.path.join(ROOT, 'CHANGELOG.md'), encoding='utf-8').read()
+m_cl_ver = re.search(r'^## ([0-9]+\.[0-9]+\.[0-9]+)', cl_txt, re.M)
+cl_ver = m_cl_ver.group(1) if m_cl_ver else '?'
+check('版本一致: SKILL frontmatter == CHANGELOG 顶节', skill_ver == cl_ver,
+      f'SKILL={skill_ver} CHANGELOG={cl_ver}（发版忘同步）' if skill_ver != cl_ver else '')
+
 print()
 if failures:
     print(f"CI 结果: FAIL（{len(failures)} 项未过）")

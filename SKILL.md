@@ -1,6 +1,6 @@
 ---
 name: easyesp
-version: "1.4.0"
+version: "1.6.1"
 description: ESP32 固件代码生成技能：为 ESP32 / ESP32-S3 / ESP32-C3 生成完整可编译的 ESP-IDF 5.3 / Arduino / MicroPython 工程，覆盖外设、Wi-Fi/BLE/以太网/Modbus/CAN、低功耗、OTA、量产安全；配套 50 份领域文档、423 条实战坑清单、症状速查与静态纪律检查器。当用户提到 ESP32、ESP32-S3、ESP32-C3、ESP-IDF、idf.py、sdkconfig、menuconfig、set-target、arduino-esp32、ESP-NOW、NimBLE、BLE、经典蓝牙、A2DP、ULP、摄像头、Matter、Thread、边缘 AI、ESP-DL、core dump、esp_console、FreeRTOS、分区表 等需求时使用。不适用于非 ESP32 系列平台（STM32/树莓派/N32/ESP8266 等）、电路设计与 PCB Layout、与平台无关的纯语言问题；与平台专属技能并存时以目标芯片型号为唯一互斥判据。
 ---
 
