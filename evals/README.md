@@ -15,6 +15,12 @@
 | ble-hid-keyboard.md | NimBLE、HID 描述符、notify | #36–53 段、R1 |
 | lowpower-sensor.md | 深睡、RTC 定时、ADC 均值 | 低功耗文档 §、R8 |
 | rs485-modbus-poll.md | UART RS485 模式、CRC、轮询超时 | #116–124 段、R13 |
+| eth-w5500.md | W5500 SPI、DHCP、TCP 客户端重连 | #257–266 段、R6/R7 |
+| usb-cdc-hid.md | USB 复合设备、CDC+HID、TinyUSB v3 | #267–278 段、R10 |
+| fdrs-mesh.md | FDRS 角色分离、组网、回调纪律 | #279–300 段、R10 |
+| secure-production.md | Secure Boot V2 + Flash 加密产线 | #301–320 段 |
+| audio-pdm.md | PDM 采集、I2S 播放直通 | 音频文档 §、R7 |
+| lcd-spi-ili9341.md | SPI 屏驱动、DMA 缓冲、初始化时序 | #224–226 段、R7 |
 
 负例（期望**不触发**本技能；命中即记过触发）：
 

@@ -154,6 +154,17 @@ tail = [ln for ln in r.stdout.splitlines() if ln.startswith('--')]
 check('规则级单测 run_rule_tests.py', r.returncode == 0,
       (tail[0] if tail else '') if r.returncode == 0 else r.stdout.strip()[-200:])
 
+
+# ---------- 8. evals 任务书完整性 ----------
+eval_files = [f for f in glob.glob(os.path.join(ROOT, 'evals', '*.md'))
+              if not os.path.basename(f).startswith(('negative-', 'boundary-'))
+              and os.path.basename(f) not in ('README.md', 'results.md')]
+bad_eval = [os.path.basename(f) for f in eval_files
+            if '必查规则' not in open(f, encoding='utf-8').read()]
+check(f'evals 任务书 {len(eval_files)} 份（均含「必查规则」）',
+      bool(eval_files) and not bad_eval,
+      f'缺必查规则: {bad_eval}' if bad_eval else '')
+
 print()
 if failures:
     print(f"CI 结果: FAIL（{len(failures)} 项未过）")

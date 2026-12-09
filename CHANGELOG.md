@@ -2,6 +2,20 @@
 
 格式：面向技能使用者与贡献者的变更摘要；工程级细节见 ROADMAP.md 各轮沉淀表。
 
+## 1.4.1（2026-12-09）
+
+### Added
+- `evals/` 新增 6 份正例任务书：`eth-w5500`、`usb-cdc-hid`、`fdrs-mesh`、
+  `secure-production`、`audio-pdm`、`lcd-spi-ili9341`（与 SKILL.md 路由声明对齐）。
+- 6 份任务书由独立探针实跑回归（`evals/results.md`）：6/6 PASS，validator 0/0。
+- `scripts/ci_check.py` 新增检查 8：evals 正例任务书均含「必查规则」段。
+
+### Fixed
+- `evals/usb-cdc-hid.md`：v3 入口 API 写反（`tinyusb_driver_install` 为 v3 唯一
+  入口，`esp_tinyusb_driver_install` 是 v2 已移除旧名）——探针实跑时发现。
+- `evals/audio-pdm.md`：引用不存在的 `audio-voice-ai.md`、错位坑号 #181 → 修正为
+  `i2s-audio-recipes.md` 与 #126。
+
 ## 1.4.0（2026-12-09）
 
 外部深度审计（Codex skill-bug 轮）修复：validator 7 缺陷全修（含 2 高危）+ 5 项结构改进。
