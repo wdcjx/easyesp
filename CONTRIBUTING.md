@@ -21,6 +21,40 @@
 - 单文件 5–10KB（peripheral/wifi 类 8–12KB，known-pitfalls 上限 12KB）；超了就拆主题。
 - 新文件统一 **UTF-8 无 BOM**；引用仓库内文件用相对路径，定位用「相对路径 + 行号/章节号」。
 
+## 文档标准骨架（references/ 新文档直接套用）
+
+references/ 下的文档高度同构，新文档从 [`templates/reference-skeleton.md`](templates/reference-skeleton.md) 复制起步，按占位符填写即可。骨架固定为：
+
+```
+标题（主题 + 一句话定位）
+> 适用：芯片范围 / 组件版本 / 前置
+> 状态：四种口径之一（见下）
+> 与近邻文档.md 分工：一句话边界
+## 0. 一页速查（5–8 个最常问问题 → 结论/常量/门槛）
+## 1..N. 事实与配方（每节一个闭环：结论 → 事实表 → 最小片段 → 边界 → 误用）
+## N+1. 与本 skill 主纪律的对照
+## N+2. 坑位索引（known-pitfalls.md #X–#Y，只放一句话症状）
+## N+3. 实战配方入口（按目标排链接）
+```
+
+**四种状态口径**（头部 `> 状态` 必须四选一，不许含糊）：
+
+| 口径 | 写法 | 适用 |
+|---|---|---|
+| 实战项目沉淀 | 实战项目沉淀（源自**已上板工程**「项目名」…未在本机二次复测） | 用户提供的沉淀工程（**仓库约定：默认已上板**） |
+| 源码精读沉淀 | 源码精读沉淀（`仓库@版本`，`文件:行` 逐行核对），未上板实测 | 官方/社区源码仓库精读 |
+| 文档对齐沉淀 | 文档对齐沉淀（对齐官方文档 `文档路径`，版本 vX.Y），未上板实测 | 只有官方文档、无源码可读 |
+| 库内事实聚合 | 事实聚合（源自本 skill 库内 N 份工程，未二次复测） | 多个工程共同事实的横切配方 |
+
+**收口顺序**（写完文档别急着提 PR，按此顺序把仓库收干净）：
+
+1. 坑正文进 `known-pitfalls.md`（编号连续递增，CI 会查）
+2. `symptom-quickref.md` 加对应的 `§9.N` 症状映射
+3. `SKILL.md`：触发词、能力边界（如从「未沉淀」移入「已沉淀」）、实测状态声明口径、计数
+4. `references/index.md` 加一行「何时读」信号
+5. `README.md` 与 `README.en.md` 计数/文件树并行更新；`ROADMAP.md` 加轮次表；`CHANGELOG.md` 记录
+6. `python scripts/ci_check.py` 全绿后提交（CI 会自动对照编号连续、计数、文件树覆盖）
+
 ## 坑清单格式（references/known-pitfalls.md）
 
 表格行，一条一行：
@@ -47,7 +81,7 @@
 # validator 基线
 python scripts/validate_esp_generated.py tests/bad_sample_isr.c tests/bad_sample_task.c tests/bad_sample_ble.cpp tests/manifest_bad_sample.c tests/bad_sample_rs485.c tests/bad_sample_esp_event.c  # 应 FAIL
 python scripts/validate_esp_generated.py templates/main_idf.c tests/good_sample_ble.cpp tests/manifest_good_sample.c examples/blink_uart_demo/main/blink_uart_demo.c examples/arduino_blink_uart/arduino_blink_uart.ino  # 应 PASS
-python tests/run_rule_tests.py  # 规则级单测 21 例
+python tests/run_rule_tests.py  # 规则级单测 28 例 + 契约 2 例
 
 # CI 全量回归（与 GitHub Actions 完全一致）
 python scripts/ci_check.py

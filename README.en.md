@@ -74,7 +74,7 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 |---|---|
 | `SKILL.md` | Skill entry: mode routing, six-step workflow, 11 hard constraints, self-check list, resource table |
 | `references/` | 45 knowledge documents (full list below) |
-| `templates/` | `main_idf.c` (IDF skeleton with EASYESP MANIFEST V1 pin block), `main_arduino.ino` (Arduino skeleton), `sdkconfig.defaults` (config baseline) |
+| `templates/` | `main_idf.c` (IDF skeleton with EASYESP MANIFEST V1 pin block), `main_arduino.ino` (Arduino skeleton), `sdkconfig.defaults` (config baseline), `reference-skeleton.md` (standard reference-doc skeleton to copy) |
 | `scripts/validate_esp_generated.py` | Discipline checker: IRAM_ATTR/FromISR/critical-section direction/stack bytes/NVS-before-WiFi/BLE API in ISR/BLE callback blocking/Arduino loop/MANIFEST pin-declaration checks etc.; must have zero `VIOLATION`s before delivery; pure Python stdlib, no third-party deps |
 | `scripts/ci_check.py` | CI regression: 12 validator samples + cross-file manifest three-dir baseline + rule-level unit tests (`run_rule_tests.py`) + resource-table/pitfall-numbering/doc-count consistency checks |
 | `examples/blink_uart_demo/` | Complete minimal compilable IDF project (blink + logging; idf.py build on three CI targets) |
@@ -174,7 +174,7 @@ Once installed, mentioning ESP32 / ESP-IDF / Arduino / WiFi / blink and similar 
 - **Discipline check**: `python scripts/validate_esp_generated.py <files...>` or `--dir <directory>`; exit code 0=pass, 1=VIOLATION, 2=usage error.
 - **Troubleshooting**: paste the Guru Meditation / WDT / reset log; follow the three-step method in `references/symptom-quickref.md`.
 - **Checker self-test**: `python scripts/validate_esp_generated.py tests/bad_sample_isr.c tests/bad_sample_task.c tests/bad_sample_ble.cpp tests/manifest_bad_sample.c tests/bad_sample_rs485.c tests/bad_sample_esp_event.c` (must FAIL), then `templates/main_idf.c tests/good_sample_ble.cpp tests/manifest_good_sample.c examples/blink_uart_demo/main/blink_uart_demo.c examples/arduino_blink_uart/arduino_blink_uart.ino` (must PASS); structured output via `--format json` (rule ID / line / severity).
-- **Rule-level unit tests**: `python tests/run_rule_tests.py` (21 cases: one minimal snippet per R1–R15/M1–M6 rule).
+- **Rule-level unit tests**: `python tests/run_rule_tests.py` (28 rule cases + 2 contract cases: one minimal snippet per R1–R15/M1–M6 rule).
 - **Full CI regression**: `python scripts/ci_check.py` (12 validator samples + cross-file three directories + rule unit tests + consistency checks — same as GitHub Actions ci.yml; build.yml additionally compiles for real).
 
 ## Contributing

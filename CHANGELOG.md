@@ -4,11 +4,12 @@
 
 ## 1.5.1（2026-12-09）
 
-- **新增 `README.en.md`**：英文 README（与中文版同结构），两版顶部语言互链，海外用户可直接阅读。
-- **新增 `references/self-update.md`**（第 45 份文档）：把「更新技能 / 自更新 / 检查更新」触发词
-  落到完整操作手册——三宿主目录定位、clone / skills CLI / DSH 技能库三种形态的更新命令与验证、
-  失败处置与边界。
-- 修正 README 症状速查行映射范围 #1–300 → #1–373（与 quickref 实际覆盖一致）。
+- 新增 `README.en.md` 全量英文版（与中文版同构、顶部互链，海外用户可直接阅读）。
+- 新增 `references/self-update.md`（第 45 份）：自更新操作手册——三宿主目录优先级、三种安装形态
+  更新命令（git pull / npx skills update / DSH 重装）、验证与版本汇报、失败处置与边界。
+- 修正 README 速查行覆盖范围 #1–300 → #1–373（与 quickref 实际覆盖一致）。
+- 文档骨架显式化：`templates/reference-skeleton.md` 标准骨架 + `CONTRIBUTING.md`
+  「文档标准骨架」节（四种状态口径 + 收口顺序六步）。
 
 ## 1.5.0（2026-12-09）
 

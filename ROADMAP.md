@@ -324,3 +324,4 @@
 | references/self-update.md（第 45 份） | 自更新操作手册：「更新技能/自更新」触发词的落地页——三宿主目录优先级 + 三种安装形态更新命令（git pull / npx skills update / DSH 重装）+ 验证与版本汇报 + 失败处置 + 边界 |
 | 触发词补洞 | SKILL.md 自更新节改指 references/self-update.md；触发词补「自更新」；README 计数 45 份 |
 | 顺手修正 | README 速查行 #1–300 → #1–373（与 quickref 实际覆盖一致） |
+| 文档骨架显式化 | templates/reference-skeleton.md（可复制起步的标准骨架：四段头 → 0 一页速查 → 事实/配方 → 纪律对照 → 坑索引 → 配方入口）+ CONTRIBUTING「文档标准骨架」节（四种状态口径表 + 收口顺序六步） |
