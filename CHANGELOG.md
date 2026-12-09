@@ -8,6 +8,8 @@
   `core-dump-forensics`（crash 后 flash 转存与解析、GDB 联调，388–397）、`edge-ai-espdl`（ESP-DL `.espdl`
   量化模型部署与内存预算，398–407）、`pm-light-sleep`（ESP_PM 动态调频 + auto light sleep 中间档，408–415）、
   `console-repl`（esp_console/linenoise 调试命令行，416–423）。
+- 文档口径补正：`edge-ai-espdl`/`console-repl`/`matter-thread` 的状态声明改为与实读源码一致，并修正 console 历史选项归属、
+  esp-dl Model 参数类型、coredump 文件头字段说明等细节（核对 ESP-IDF v5.3.1 与 esp-dl master 源文件）。
 - 芯片家族边界扩表：`chip-family-notes.md` 新增 §7（C6/C5/H2/H21/H4/C61/S31/P4 的「仅边界、未沉淀」声明）。
 - 坑清单 373 → 423 条；symptom-quickref 新增 §9.31–§9.35；SKILL 触发词与实测声明同步。
 

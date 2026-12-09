@@ -1,7 +1,7 @@
 # esp_console / linenoise：调试 REPL
 
 > **适用版本**：ESP-IDF v5.3.1+（`components/console`）
-> **状态**：**官方源码精读**——`components/console`（`esp_console.h`、`esp_console_repl_chip.c`）与 `examples/system/console`。
+> **状态**：**官方源码精读**——`components/console` v5.3.1：`esp_console.h` 全 API（config/repl/cmd）、`commands.c` 注册校验、`esp_console_repl_chip.c` 行尾与 VFS 设置，及 `examples/system/console/basic` 主程序实读。
 > **与近邻文档分工**：**[sensor-uart-cli.md](sensor-uart-cli.md)** 是"自定义文本协议 CLI"（自己解析行命令）；本文是**组件化 REPL**：换行、历史、补全、参数解析（argtable3）全交给 IDF。**[ble-hid-keyboard.md] 等调试类**用日志，本文用**可执行命令**。
 > **何时读**：用户要"串口敲命令调参/看状态/跑自检"、做产测入口、或想给产品留一个工程师后台时。
 
@@ -27,7 +27,7 @@
 | `esp_console_repl_chip.c` | 三种传输（UART / USB-CDC / USB-Serial-JTAG）适配 |
 | `linenoise/` | 行编辑、历史、补全 |
 | `argtable3/` | POSIX 风格参数解析 |
-| `commands.c` | 内置命令（help/restart/free 等） |
+| `commands.c` | 命令注册/执行核心 + `help` 命令注册（不是内置命令集；restart/free 在示例的 cmd_system.c） |
 | `split_argv.c` | 命令行拆分 |
 
 ## 2. 初始化（三种传输，按 console 配置自动选）
@@ -56,7 +56,7 @@ esp_console_start_repl(repl);   // 非阻塞：内部起 REPL 任务
 要点：
 
 - 用 **USB-Serial-JTAG**（S3/C6 等原生 USB 芯片）时，**关掉二级串口 console**（`CONFIG_ESP_CONSOLE_SECONDARY_NONE`）——二级 console 只输出不进，会污染输入流（示例里有 `#warning` 提醒）。
-- `esp_console_new_repl_xxx` 会自己装 VFS 驱动并设置行尾模式（USB-JTAG 用 CR / CRLF），不要重复 `uart_driver_install` 同一端口。
+- `esp_console_new_repl_xxx` 会自己装驱动并设置行尾模式（RX=CR、TX=CRLF，源码 `esp_console_repl_chip.c`），不要重复 `uart_driver_install` 同一端口；UART 例程装驱动参数为 8n1 / 115200 / REF_TICK（头文件注释）。
 - REPL 起任务后你的 `app_main` 可以继续干活；REPL 与打印并存，但 **REPL 期望独占 stdin**——别同时开另一个读串口的任务。
 
 ## 3. 自定义命令（argtable3 参数）
@@ -78,7 +78,7 @@ static void register_cmds(void) {
 }
 ```
 
-- 命令名 ≤ 32 字符；`help` 里写清用法（`help` 命令自动列出）。
+- 源码校验：命令名不能含空格；`command`/`help`/`hint` 指针须在 `esp_console_deinit` 前保持有效；`help` 里写清用法（`help` 命令自动列出）。
 - 返回非 0 = 失败（REPL 显示错误码）。
 - 参数表用 `arg_int0/arg_strn/arg_end(2)` 构建；`arg_end` 必须最后一个——漏了会段错误。
 - 命令函数运行在 **REPL 任务上下文**（栈默认较小，别做大缓冲/递归）。
@@ -86,7 +86,7 @@ static void register_cmds(void) {
 ## 4. 历史持久化（掉电不丢）
 
 ```c
-// Kconfig: CONFIG_CONSOLE_STORE_HISTORY=y
+// Kconfig: CONFIG_CONSOLE_STORE_HISTORY=y（示例 Kconfig.projbuild 的选项；组件自带 Kconfig 只有 CONSOLE_SORTED_HELP）
 esp_vfs_fat_spiflash_mount_rw_wl("/data", "storage", &mount_cfg, &wl_handle);
 repl_config.history_save_path = "/data/history.txt";
 ```

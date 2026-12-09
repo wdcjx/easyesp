@@ -1,7 +1,7 @@
 # Matter / Thread：esp-matter SDK 与 Border Router
 
 > **适用版本**：ESP-IDF v5.3.1+（esp-matter `release/v1.4` 线）与 esp-matter `main`（Matter 1.6/1.7，推荐 IDF v6.0.2）
-> **状态**：**官方源码精读**——esp-matter 仓库（main，2026-11 快照）与 IDF v5.3.1 头文件，配套 C6/H2 官方工程 sdkconfig 与分区表。
+> **状态**：**源码精读（仓库级）**——esp-matter 仓库 main 快照实读：README/SUPPORTED_DEVICE_TYPES/release notes、`examples/light` 主程序、`examples/thread_border_router`；IDF 侧组件行为按官方文档对齐（未逐行核对）。
 > **与近邻文档分工**：**[ble-hid-keyboard.md](ble-hid-keyboard.md) / [ble-sensor-server.md](ble-sensor-server.md)** 是"裸 BLE"（GATT 自定义服务）；本文是**应用层协议栈**：Matter 数据模型 + Thread/Wi-Fi 承载 + Border Router。**[iot-gateway-patterns.md](iot-gateway-patterns.md)** 讲私有云 MQTT 网关，本文讲标准生态（Apple/Google/Alexa 直连）。
 > **何时读**：用户要做 Matter 设备（灯泡/插座/开关/传感器/门锁）、Thread 边界路由器、C6/H2 的 802.15.4 组网、chip-tool 配网调试时。
 

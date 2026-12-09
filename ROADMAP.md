@@ -13,7 +13,7 @@
 | esp_console / linenoise REPL | `references/console-repl.md` | #416–423 | 完成 |
 | 家族边界扩表（C6/C5/H2/H21/H4/C61/S31/P4） | `references/chip-family-notes.md` §7 | — | 完成 |
 
-> 本轮为源码精读类：esp-matter 官方仓库、ESP-IDF v5.3.1 espcoredump / esp_pm / console 组件与 official examples、espressif/esp-dl；未上板复测。
+> 本轮为源码精读类（仓库级/API 层）：esp-matter 官方仓库实读；ESP-IDF v5.3.1 espcoredump / esp_pm / console 组件源码与官方例程实读；esp-dl 为 README + API 头文件实读（量化工具与模型动物园细节按官方文档）。未上板复测。
 
 ## 已沉淀（本轮，全部文档对齐官方文档、未上板实测）
 

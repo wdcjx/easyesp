@@ -1,7 +1,7 @@
 # Core Dump 远程取证：崩溃现场回捞
 
 > **适用版本**：ESP-IDF v5.3.1+
-> **状态**：**官方源码精读**——`components/espcoredump`（`esp_core_dump.h` 公共 API、`core_dump_flash.c` 写入路径、`Kconfig` 全量开关、`espcoredump.py` CLI）。
+> **状态**：**官方源码精读**——`components/espcoredump` v5.3.1：`esp_core_dump.h` 公共 API、`core_dump_flash.c` 写入路径、`core_dump_common.c` 任务快照逻辑、`Kconfig` 默认值逐项核对、`espcoredump.py` 子命令（info_corefile / dbg_corefile）。
 > **与近邻文档分工**：[symptom-quickref.md](symptom-quickref.md) §3 讲 Guru Meditation 现场解码（addr2line/backtrace），本文讲**事后取证**：设备重启后从 flash 把整个崩溃现场（所有任务栈）捞出来分析。**[production-readiness.md](production-readiness.md)** 讲故障注入与现场日志，本文是"偶发重启"类问题的**兜底手段**。
 > **何时读**：用户报"跑几小时就重启/找不到复现路径/量产设备在客户手里重启"，或者需要"设备死了也能查"的取证链路时。
 
@@ -32,6 +32,8 @@
 | `ESP_COREDUMP_STACK_SIZE` | 0 / 1792 | 为 coredump 保留的栈（SPIRAM 栈场景） |
 | `ESP_COREDUMP_DECODE` | INFO | UART 模式下是否自动解析 |
 
+> **前置注意**：Kconfig 明示「任务栈放在 PSRAM 时 flash core dump 不可用」——SPIRAM 任务栈场景要么把任务栈留内部 RAM，要么改走 UART 转存。
+
 分区表（关键，缺了它 `esp_core_dump_init` 直接 "No core dump partition found"）：
 
 ```
@@ -52,11 +54,13 @@ coredump, data, coredump, 0x3F0000, 0x10000
 ## 3. 文件结构（header 4 字段 + 任务数据）
 
 ```
-[TOTAL_LEN u32][VERSION u32][TASKS_NUM u32][TCB_SIZE u32][MEM_SEG_NUM u32][CHIP_REV u32]
-[task0: TCB_ADDR][STACK_TOP][STACK_END][TCB 数据][栈数据]
+[文件头：总长/版本/任务数/TCB 尺寸/内存段数/芯片版本 等字段]
+[task0: TCB 地址 + 栈边界 + TCB 数据 + 栈数据]
 [task1 ...]
 [checksum]
 ```
+
+> 字段顺序与宽度随 IDF 版本变化——核对时以 v5.3.1 `include_core_dump/` 与 `espcoredump.py` 解析器为准，不要硬编码偏移。
 
 - ELF 格式：用 ELF 子集承载（PT_NOTE + NT_PRSTATUS），GDB 可直接读；`esp_core_dump_summary_t`（任务名 16B/PC/backtrace）只在 **ELF+Flash** 组合下可用。
 - UART 格式：base64 包裹加起止标记，`espcoredump.py` 可解。
