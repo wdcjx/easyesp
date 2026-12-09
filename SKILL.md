@@ -1,7 +1,7 @@
 ---
 name: easyesp
 version: "1.4.0"
-description: ESP32 固件代码生成技能：为 ESP32 / ESP32-S3 / ESP32-C3 生成完整可编译的 ESP-IDF 5.3 / Arduino / MicroPython 工程，覆盖外设、Wi-Fi/BLE/以太网/Modbus/CAN、低功耗、OTA、量产安全；配套 44 份领域文档、373 条实战坑清单、症状速查与静态纪律检查器。当用户提到 ESP32、ESP32-S3、ESP32-C3、ESP-IDF、idf.py、sdkconfig、menuconfig、set-target、arduino-esp32、ESP-NOW、NimBLE、BLE、经典蓝牙、A2DP、ULP、摄像头、FreeRTOS、分区表 等需求时使用。不适用于非 ESP32 系列平台（STM32/树莓派/N32/ESP8266 等）、电路设计与 PCB Layout、与平台无关的纯语言问题；与平台专属技能并存时以目标芯片型号为唯一互斥判据。
+description: ESP32 固件代码生成技能：为 ESP32 / ESP32-S3 / ESP32-C3 生成完整可编译的 ESP-IDF 5.3 / Arduino / MicroPython 工程，覆盖外设、Wi-Fi/BLE/以太网/Modbus/CAN、低功耗、OTA、量产安全；配套 45 份领域文档、373 条实战坑清单、症状速查与静态纪律检查器。当用户提到 ESP32、ESP32-S3、ESP32-C3、ESP-IDF、idf.py、sdkconfig、menuconfig、set-target、arduino-esp32、ESP-NOW、NimBLE、BLE、经典蓝牙、A2DP、ULP、摄像头、FreeRTOS、分区表 等需求时使用。不适用于非 ESP32 系列平台（STM32/树莓派/N32/ESP8266 等）、电路设计与 PCB Layout、与平台无关的纯语言问题；与平台专属技能并存时以目标芯片型号为唯一互斥判据。
 ---
 
 # easyesp — 嵌入式（ESP32）开发辅助技能
@@ -104,12 +104,12 @@ Arduino 轨三个高阶场景走专项文档：**BLE HID 键盘/外设**读 [ref
 
 ## 资源（全量索引已迁出）
 
-按「工程原型 → 文档组合」表粗路由到具体文档即可；需要全量 44 份领域文档 + 模板/脚本/样例/测试的
+按「工程原型 → 文档组合」表粗路由到具体文档即可；需要全量 45 份领域文档 + 模板/脚本/样例/测试的
 「何时读」细索引时读 [references/index.md](references/index.md)。
 
 ## 自更新
 
-用户说「更新 easyesp / 更新技能 / 检查更新」时执行（只动本技能目录，不碰用户工程与其它配置）：
+用户说「更新 easyesp / 更新技能 / 自更新 / 检查更新」时执行（只动本技能目录，不碰用户工程与其它配置）；完整操作手册见 [references/self-update.md](references/self-update.md)：
 
 1. **定位技能目录**：先按当前运行环境选宿主目录（Codex → `~/.codex/skills/easyesp`；Claude Code → `~/.claude/skills/easyesp`；DSH → `~/.dsh/skills/easyesp`），都没有再退到当前 SKILL.md 所在目录；junction/符号链接先解析到真实目标（更新源检出，链接自动跟随）。多宿主共存（如 Claude 与 Codex 各装一份）时只更新与当前环境对应的那份，避免动到其它 agent 的旧拷贝。
 2. **有 `.git`（clone 安装）**：`git pull --ff-only origin main`；网络抖动（Connection reset / 超时）属常态，间隔递增重试 3–5 次，仍失败如实报告并建议挂代理或稍后再试。工作区有本地改动时先 `git status --porcelain` 列给用户，征得同意再 `--autostash`，不要盲 reset。

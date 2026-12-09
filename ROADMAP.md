@@ -315,3 +315,12 @@
 | 坑 322–373（52 条） | NimBLE 14（322–335）+ ULP 13（336–348）+ A2DP 9（349–357）+ camera 16（358–373） |
 | symptom-quickref | §9.27 NimBLE / §9.28 ULP / §9.29 A2DP / §9.30 camera 映射 + 头部覆盖范围 373 |
 | 收口更新 | SKILL/README/ROADMAP 状态行 44 份/373 条 + SKILL 触发词（NimBLE、BLE、经典蓝牙、A2DP、ULP、摄像头）+ 能力边界四项从「未沉淀」移入「已沉淀」+ 实测状态声明 23 份源码精读口径 + references/index.md 4 行 |
+
+## 第八十一轮：英文 README + 自更新文档。2026-12-09
+
+| 产物 | 内容 |
+|---|---|
+| README.en.md | 全量英文 README（与中文版同结构）：能力表/目录/references 清单/安装/快速使用/贡献/维护；两版顶部语言互链 |
+| references/self-update.md（第 45 份） | 自更新操作手册：「更新技能/自更新」触发词的落地页——三宿主目录优先级 + 三种安装形态更新命令（git pull / npx skills update / DSH 重装）+ 验证与版本汇报 + 失败处置 + 边界 |
+| 触发词补洞 | SKILL.md 自更新节改指 references/self-update.md；触发词补「自更新」；README 计数 45 份 |
+| 顺手修正 | README 速查行 #1–300 → #1–373（与 quickref 实际覆盖一致） |
