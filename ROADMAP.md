@@ -2,6 +2,19 @@
 
 > 状态：文档对齐沉淀（未上板实测；API 对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档；含《ESP32 软件开发避坑手册（量产级）》文档沉淀）**＋** 实战工程沉淀（BLE HID / 实时控制 / IoT 网关 / 语音 AI 助手（xiaozhi） / MAX30102 心率血氧 / 电机控制与 CAN（FOC 轮腿） / Mind+ 教育机器人（瑞龙 ESP32-E） / MicroPython 商用环境控制器（env-controller） / RS-485 Modbus RTU 主机（tiny485-mbrtu） / BLE+微信小程序外设（cw_esp32_ble_weapp） / POV 裸眼 3D 风扇屏（3-d-bare-eye-fan-screen） / ESP32-CAM 双机智能小车（stm32-car-project） / Wi-Fi NAT 中继路由（esp32s3-wifi-relay） / IoT 浇水控制器（esp32-watering） / ESP-IDF 摄像头图传（esp-idf-camera） / 力反馈旋钮（super_knob） / 多 App 模拟器掌机（retro-go on ESP32-S3） / 量产烧录分发包（ESP32-C3 无线音频收发器） / 写字机器人闭环运动平台（3-DIM-Motion-Platform-ESP32）/ LTE 短信寻呼机（EDA-Pager）/ 巴法云智能开关（esp_usb_hub）二十一份文档与坑清单 #36–81、#94–223、#227–256，源自已上板运行的源工程，转写未二次复测；另 SPI 屏驱动配方为库内五工程屏事实聚合（坑 #224–226），以太网 #257–266、USB-OTG/TinyUSB #267–278、ESP-NOW Mesh 组网（FDRS）#279–300、量产安全 #301–320、ADC/传感器文档校准 #321、NimBLE/GATT #322–335、ULP 协处理器 #336–348、经典蓝牙 A2DP #349–357、esp32-camera 驱动 #358–373 为源码精读类（未上板复测）。
 
+## 第八十二轮：Matter/Thread、Core Dump 取证、边缘 AI、PM Light Sleep、esp_console（2026-12-09）
+
+| 项 | 文件 | 坑位 | 状态 |
+|---|---|---|---|
+| Matter/Thread（esp-matter 精读） | `references/matter-thread.md` | #374–387 | 完成 |
+| Core Dump 远程取证（espcoredump 精读） | `references/core-dump-forensics.md` | #388–397 | 完成 |
+| 边缘 AI 部署（ESP-DL / TFLite-Micro） | `references/edge-ai-espdl.md` | #398–407 | 完成 |
+| ESP_PM + Light Sleep 中间档 | `references/pm-light-sleep.md` | #408–415 | 完成 |
+| esp_console / linenoise REPL | `references/console-repl.md` | #416–423 | 完成 |
+| 家族边界扩表（C6/C5/H2/H21/H4/C61/S31/P4） | `references/chip-family-notes.md` §7 | — | 完成 |
+
+> 本轮为源码精读类：esp-matter 官方仓库、ESP-IDF v5.3.1 espcoredump / esp_pm / console 组件与 official examples、espressif/esp-dl；未上板复测。
+
 ## 已沉淀（本轮，全部文档对齐官方文档、未上板实测）
 
 | 项 | 文件 | 状态 |

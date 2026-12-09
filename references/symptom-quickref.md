@@ -676,3 +676,73 @@ A fatal error occurred: Failed to connect to ESP32-C3: No serial data received.
 | GC 设 JPEG 无效 | 372 support_jpeg=false |
 | 归还后再读花屏 | 373 DMA 覆写 |
 
+### 9.31 Matter / Thread（374–387，源：matter-thread.md）
+| 症状 | 编号 |
+|---|---|
+| 配网成功但重启失忆 | 374 先 init NVS 再 start |
+| 组件冲突/找不到 chip | 375 分支↔IDF 5.3.x |
+| ESP_MATTER_PATH 未设置 | 376 |
+| 编译错/子模块陈旧 | 377 |
+| 生态拒配 | 378 测试凭据未换 |
+| BR 起不来 | 379 RCP 固件不对 |
+| 高频属性写死 NVS | 380 deferred persistence |
+| C6 RAM 紧张 | 381 关 Wi-Fi station |
+| 终端出不去 | 382 IPv6 路由钩子 |
+| 4MB 装不下 | 383 8MB 起步 |
+| console 无 matter 命令 | 384 启动后再 init |
+| 配网瞬间崩溃 | 385 任务栈太小 |
+| 控制器发现不了 | 386 mDNS 未开 |
+| 移除 fabric 后不可再配 | 387 重开配网窗口 |
+
+### 9.32 Core Dump / 故障取证（388–397，源：core-dump-forensics.md）
+| 症状 | 编号 |
+|---|---|
+| 无 core 可看 | 388 默认 None |
+| No core dump partition | 389 分区表缺 |
+| 写 core 二次崩溃 | 390 分区太小 |
+| SHA256 mismatch | 391 ELF 不配套 |
+| 加密下明文 core | 392 分区加密 |
+| 旧 core 解析失败 | 393 config CRC |
+| 栈大量丢失 | 394 MAX_TASKS_NUM |
+| 现场被覆盖 | 395 NO_OVERWRITE |
+| CAPTURE_DRAM 卡死 | 396 分区容量 |
+| UART core 被截断 | 397 起止标记解析 |
+
+### 9.33 ESP-DL / 边缘 AI（398–407，源：edge-ai-espdl.md）
+| 症状 | 编号 |
+|---|---|
+| C3 跑 YOLO OOM | 398 S3/P4 起步 |
+| 算子不支持 | 399 先查算子表 |
+| 实机精度暴跌 | 400 校准集偏差 |
+| 推理断 Wi-Fi | 401 内部 RAM 封顶 |
+| 每帧 300ms | 402 模型重复初始化 |
+| 结果全错 | 403 前处理不一致 |
+| espdl 加载失败 | 404 版本不兼容 |
+| rodata 内存爆 | 405 SPIRAM_RODATA |
+| 固件装不下 | 406 模型外挂 |
+| float 极慢 | 407 必须量化 |
+
+### 9.34 ESP_PM / Light Sleep（408–415，源：pm-light-sleep.md）
+| 症状 | 编号 |
+|---|---|
+| 返回 NOT_SUPPORTED | 408 CONFIG_PM_ENABLE |
+| 返回 INVALID_ARG | 409 频率档位 |
+| 电流降不下 | 410 电源锁泄漏 |
+| 从不睡 | 411 忙等轮询 |
+| 唤醒死循环 | 412 等电平恢复 |
+| 睡醒丢串口 | 413 等待发完 |
+| I2C 超时 | 414 NO_LIGHT_SLEEP 锁 |
+| Matter 失联 | 415 只能 light sleep |
+
+### 9.35 esp_console REPL（416–423，源：console-repl.md）
+| 症状 | 编号 |
+|---|---|
+| 输入乱码 | 416 二级 console |
+| 命令与日志互扰 | 417 双驱动 |
+| 命令段错误 | 418 argtable 缺 arg_end |
+| 栈溢出 | 419 大缓冲 |
+| 历史泄密 | 420 敏感命令不入历史 |
+| 量产后门 | 421 编译开关剔除 |
+| USB-JTAG 无输入 | 422 关二级口 |
+| monitor 冲突 | 423 串口归属 |
+

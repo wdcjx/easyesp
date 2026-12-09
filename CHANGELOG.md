@@ -2,6 +2,15 @@
 
 格式：面向技能使用者与贡献者的变更摘要；工程级细节见 ROADMAP.md 各轮沉淀表。
 
+## 1.6.0（2026-12-09）
+
+- 领域补齐五篇（50 份）：`matter-thread`（esp-matter 官方仓库：节点/端点/属性与 BR 组网，坑 374–387）、
+  `core-dump-forensics`（crash 后 flash 转存与解析、GDB 联调，388–397）、`edge-ai-espdl`（ESP-DL `.espdl`
+  量化模型部署与内存预算，398–407）、`pm-light-sleep`（ESP_PM 动态调频 + auto light sleep 中间档，408–415）、
+  `console-repl`（esp_console/linenoise 调试命令行，416–423）。
+- 芯片家族边界扩表：`chip-family-notes.md` 新增 §7（C6/C5/H2/H21/H4/C61/S31/P4 的「仅边界、未沉淀」声明）。
+- 坑清单 373 → 423 条；symptom-quickref 新增 §9.31–§9.35；SKILL 触发词与实测声明同步。
+
 ## 1.5.1（2026-12-09）
 
 - 新增 `README.en.md` 全量英文版（与中文版同构、顶部互链，海外用户可直接阅读）。

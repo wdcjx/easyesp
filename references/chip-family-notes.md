@@ -70,3 +70,23 @@
 ## 6. strapping 摘要
 
 strapping 引脚在复位瞬间被采样决定启动配置（下载模式、flash 电压等），外接强上/下拉可能直接导致无法启动；三芯片完整清单与各自后果见同目录 gpio-pinout-guide.md。
+
+## 7. 家族边界扩表（C6 / C5 / H2 / H21 / H4 / S31 / P4，未沉淀声明）
+
+本技能未沉淀以上芯片的逐芯片配方文档；遇到这些芯片的请求时**先查本表划定边界，再决定是否进双轨生成**——不假装支持、不臆造差异。
+
+| 芯片 | 内核 | Wi-Fi | 蓝牙 | 关键差异 / 边界 | 状态 |
+|---|---|---|---|---|---|
+| ESP32-C6 | RISC-V 单核 HP 160MHz + LP core | Wi-Fi 6 (2.4G) | BLE 5.3 + 802.15.4 | 802.15.4 独立栈仅 Matter/Thread/Zigbee（≠BLE Mesh）；无 LP 模拟外设，低功耗走 LP core + PM 中间档 | 仅边界 |
+| ESP32-C5 | RISC-V 单核 | Wi-Fi 6 (2.4G/5G 双频) | BLE 5.3 | 首个支持 5GHz 的 SoC；生态与示例随 IDF 版本演进 | 仅边界 |
+| ESP32-H2 | RISC-V 单核 | 无 Wi-Fi | BLE 5.3 + 802.15.4 | 无 Wi-Fi；适合 Thread 节点/BR 协处理器与 BLE 终端 | 仅边界 |
+| ESP32-H21 | RISC-V 单核 | 无（Wi-Fi 6 理论上） | BLE | 新一代低功耗线（以官方 datasheet 为准）；H 系列一律无 Wi-Fi 双轨例程 | 仅边界 |
+| ESP32-H4 | RISC-V | 无 | BLE 5.x + 802.15.4 | 作为协处理器/低功耗节点 | 仅边界 |
+| ESP32-C61 | RISC-V | Wi-Fi 6 | BLE 5.3 | 性价比线；外设与 C6 同代 | 仅边界 |
+| ESP32-S31 | RISC-V | Wi-Fi 6 | BLE | S 系新线；API 对齐 IDF 最新版本 | 仅边界 |
+| ESP32-P4 | 双核 RISC-V 400MHz | 无 | 无 | 无射频，需外挂 C6/C5/H2 做无线；MIPI-CSI/DSI、USB 2.0 HS、H.264 编码器等新外设 | 仅边界 |
+
+使用规则：
+- 请求落在上表芯片时：按本表说明「仅边界」——可以生成基础工程骨架，但逐外设只作「按 IDF 官方示例核对」提示，不输出未经源码验证的配方。
+- 其中 C6 的「Thread/Matter 边界」已由 references/matter-thread.md 覆盖（esp-matter 精读，374–387 条坑），QFN 边界芯片的 Wi-Fi/BLE 基础能力可参考 ESP32-C3 配方并显式标注「C3 配方近似，非 C6 验证」。
+- 表中「未沉淀」不是「不支持」：是「不保证逐行正确」，配套坑清单与症状速查仍可用（多数坑跨芯片通用）。
