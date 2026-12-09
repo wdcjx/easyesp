@@ -2,6 +2,31 @@
 
 格式：面向技能使用者与贡献者的变更摘要；工程级细节见 ROADMAP.md 各轮沉淀表。
 
+## 1.5.0（2026-12-09）
+
+四域官方源码精读扩容（40→44 份文档，坑 321→373 条；零破坏性变更）：
+
+### Added
+- `references/idf-ble-nimble.md`：IDF 轨 NimBLE/GATT（esp-nimble 源码精读）——GATT 表驱动、
+  count/start 两阶段资源模型、notify 正确姿势、legacy/EXT_ADV 矩阵、安全与 NVS 绑定。
+- `references/ulp-riscv-coprocessor.md`：ULP 协处理器（官方源码精读）——S2/S3 ULP-RISC-V 与
+  C6 LP core 差异、唤醒源矩阵、ULP 侧 API、构建与 Kconfig 数值。
+- `references/classic-bt-a2dp.md`：经典蓝牙 A2DP Sink（仅 ESP32）——初始化顺序、事件与数据流、
+  data_cb→ringbuf→I2S 解耦、参数协商与延迟上报。
+- `references/idf-camera-driver.md`：esp32-camera 驱动内部机制——帧池/DMA/PSRAM 配置矩阵、
+  JPEG 双语义、探测链 PID 竞争。
+- 坑清单 52 条新条目：#322–335 NimBLE、#336–348 ULP、#349–357 A2DP、#358–373 esp32-camera。
+- `references/symptom-quickref.md` §9.27–§9.30 症状→编号映射（总表覆盖 #1–373）。
+
+### Fixed
+- `references/idf-camera-mjpeg.md`：坑 #188 副因修正——`pin_sccb_sda != -1` 时
+  `sccb_i2c_port` 根本不被读取（此前记为「被覆盖」）。
+
+### Docs
+- SKILL.md 能力边界：IDF BLE / ULP / 经典蓝牙 / IDR 摄像头四项从「未沉淀」移入「已沉淀」；
+  触发词补 NimBLE、经典蓝牙、A2DP、ULP、摄像头；实测状态声明更新为 23 份源码精读口径。
+- README / ROADMAP / references/index.md 计数与路由更新（44 份 / 373 条）。
+
 ## 1.4.1（2026-12-09）
 
 ### Added

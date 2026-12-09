@@ -1,7 +1,7 @@
 # 症状速查（看到什么报文→先查什么）
 
 > 何时读：拿到错误日志/异常复位现象，先用本文把报文翻译成排查方向，再跳 known-pitfalls.md 对应编号。
-> 状态：知识沉淀（未上板实测；API/报文对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档）。症状→编号映射覆盖 #1–321 全量：基础类见 §8，实战工程类（#36–223，含 MicroPython / Modbus / BLE 小程序外设 / POV 风扇屏 / ESP32-CAM 双机 / Wi-Fi NAT 中继 / IoT 浇水 / IDF 轨摄像头图传 / 力反馈旋钮 / 多 App 模拟器掌机 / 量产烧录分发）见 §9，SPI 屏驱动类（#224–226）见 §9.18，写字机/闭环运动控制类（#227–238）见 §9.19，LTE 短信寻呼机类（#239–250）见 §9.20，消费云控/巴法云类（#251–256）见 §9.21，以太网 RMII/SPI 以太网类（#257–266）见 §9.22，USB-OTG/TinyUSB 类（#267–278）见 §9.23，ESP-NOW Mesh 组网 FDRS 类（#279–300）见 §9.24，量产安全类（#301–320）见 §9.25，ADC/传感器文档校准类（#321）见 §9.26
+> 状态：知识沉淀（未上板实测；API/报文对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档）。症状→编号映射覆盖 #1–373 全量：基础类见 §8，实战工程类（#36–223，含 MicroPython / Modbus / BLE 小程序外设 / POV 风扇屏 / ESP32-CAM 双机 / Wi-Fi NAT 中继 / IoT 浇水 / IDF 轨摄像头图传 / 力反馈旋钮 / 多 App 模拟器掌机 / 量产烧录分发）见 §9，SPI 屏驱动类（#224–226）见 §9.18，写字机/闭环运动控制类（#227–238）见 §9.19，LTE 短信寻呼机类（#239–250）见 §9.20，消费云控/巴法云类（#251–256）见 §9.21，以太网 RMII/SPI 以太网类（#257–266）见 §9.22，USB-OTG/TinyUSB 类（#267–278）见 §9.23，ESP-NOW Mesh 组网 FDRS 类（#279–300）见 §9.24，量产安全类（#301–320）见 §9.25，ADC/传感器文档校准类（#321）见 §9.26，IDF 轨 NimBLE/GATT 类（#322–335）见 §9.27，ULP 协处理器类（#336–348）见 §9.28，经典蓝牙 A2DP 类（#349–357）见 §9.29，esp32-camera 驱动类（#358–373）见 §9.30
 
 ## 1. 排查方法论（三步）
 
@@ -139,7 +139,7 @@ A fatal error occurred: Failed to connect to ESP32-C3: No serial data received.
 
 ## 8. 一页总表·基础类（症状关键词 → 先查 → pitfall 编号，#1–35）
 
-> 实战工程类坑位（#36–124：BLE HID / 飞控 / IoT 网关 / 传感器 / 语音 AI / 电机 / 量产 / 教育机器人 / MicroPython / Modbus 主机）见 §9；#125–138 BLE 小程序外设见 §9.9；#139–153 POV 风扇屏见 §9.10；#154–165 ESP32-CAM 双机小车见 §9.11；#166–173 Wi-Fi NAT 中继见 §9.12；#174–187 IoT 浇水控制器见 §9.13；#188–193 IDF 轨摄像头见 §9.14；#194–203 力反馈旋钮见 §9.15；#204–215 掌机/多 App 模拟器见 §9.16；#216–223 量产烧录/分发见 §9.17；#224–226 SPI 屏驱动见 §9.18；#227–238 写字机/闭环运动控制见 §9.19；#239–250 LTE 短信寻呼机见 §9.20；#251–256 消费云控/巴法云见 §9.21；#257–266 以太网见 §9.22；#267–278 USB-OTG/TinyUSB 见 §9.23；#279–300 ESP-NOW Mesh 组网（FDRS）见 §9.24；#301–320 量产安全见 §9.25；#321 ADC/传感器文档校准见 §9.26。
+> 实战工程类坑位（#36–124：BLE HID / 飞控 / IoT 网关 / 传感器 / 语音 AI / 电机 / 量产 / 教育机器人 / MicroPython / Modbus 主机）见 §9；#125–138 BLE 小程序外设见 §9.9；#139–153 POV 风扇屏见 §9.10；#154–165 ESP32-CAM 双机小车见 §9.11；#166–173 Wi-Fi NAT 中继见 §9.12；#174–187 IoT 浇水控制器见 §9.13；#188–193 IDF 轨摄像头见 §9.14；#194–203 力反馈旋钮见 §9.15；#204–215 掌机/多 App 模拟器见 §9.16；#216–223 量产烧录/分发见 §9.17；#224–226 SPI 屏驱动见 §9.18；#227–238 写字机/闭环运动控制见 §9.19；#239–250 LTE 短信寻呼机见 §9.20；#251–256 消费云控/巴法云见 §9.21；#257–266 以太网见 §9.22；#267–278 USB-OTG/TinyUSB 见 §9.23；#279–300 ESP-NOW Mesh 组网（FDRS）见 §9.24；#301–320 量产安全见 §9.25；#321 ADC/传感器文档校准见 §9.26；#322–335 IDF 轨 NimBLE/GATT 见 §9.27；#336–348 ULP 协处理器见 §9.28；#349–357 经典蓝牙 A2DP 见 §9.29；#358–373 esp32-camera 驱动见 §9.30。
 
 | 症状关键词 | 先查 | pitfall |
 |---|---|---|
@@ -605,3 +605,74 @@ A fatal error occurred: Failed to connect to ESP32-C3: No serial data received.
 | `adc_oneshot_read` 在 Wi-Fi 运行时偶发失败 | 用了 ADC2：与 Wi-Fi 射频互斥，共存模拟量一律接 ADC1 | 321 |
 
 > 另：v5.3 新增 `adc_continuous` 回调注册结构 `adc_continuous_callback_t`（on_conv_done / on_pool_ovf 等），旧版只有事件任务轮询；迁移时以 `esp_adc/adc_continuous.h` 为准。
+
+### 9.27 IDF 轨 NimBLE / GATT（322–335，源：idf-ble-nimble.md）
+
+| 现象 | 先查 |
+|---|---|
+| gatts_start 报 NO_MEM / 启动断言 | 322 资源计数与 start 分配两个阶段 |
+| 服务表遍历越界崩溃 | 323 服务表哨兵 `{0}` |
+| 句柄乱码/写坏 | 324 句柄变量生命周期 |
+| notify 对端收不到 | 325 CCCD 订阅状态 |
+| 单包 >20B 截断 | 326 MTU 交换 |
+| 断开后 handle 复用异常 | 327 断开事件清状态 |
+| host 任务栈溢出 | 328 任务栈 Size |
+| 广播 UUID 端序错 | 329 UUID16 宏 |
+| EXT_ADV 后广播 ENOTSUP | 330 扩展广播全量迁移 |
+| 手动 controller init 报 INVALID_STATE | 331 nimble_port_init 已拉起 controller |
+| deinit 后重启断言 | 332 deinit 顺序 |
+| 绑定掉电丢失 | 335 NVS_PERSIST |
+
+### 9.28 ULP 协处理器（336–348，源：ulp-riscv-coprocessor.md）
+
+| 现象 | 先查 |
+|---|---|
+| 主核读 ULP 变量恒 0 | 336 volatile |
+| load_binary INVALID_SIZE | 337 保留区上限（S2/S3 8176B） |
+| 改 ULP 代码不生效 | 338 必须全量重烧主固件 |
+| 深睡中 ULP 访问外设挂死 | 339 只有 RTC 域 |
+| ULP printf 链接失败 | 340 无 newlib，用 print_* |
+| GPIO 唤醒重复触发 | 341 每轮 wakeup_clear |
+| ULP 栈被踩 | 342 栈=保留区剩余 |
+| 触摸唤醒无效 | 343 用 SW 中断 |
+| S3 首次 run 挂死 | 344 用 config_and_run |
+| 深睡电流不降 | 345 ULP 没停机 |
+| C6 编译失败 | 346 LP core API |
+| ULP 中断不触发 | 347 INTERRUPT_ENABLE |
+| RTC ADC 恒 0 | 348 ulp_adc_init + ADC1 |
+
+### 9.29 经典蓝牙 A2DP（349–357，源：classic-bt-a2dp.md）
+
+| 现象 | 先查 |
+|---|---|
+| enable 报 ESP_ERR_NOT_SUPPORTED | 349 芯片无 Classic BT（S3/C3/C6） |
+| 爆音卡顿 | 350 data_cb 干重活 |
+| 周期断流 | 351 ringbuf 水位 |
+| 漏 PROF_STATE_EVT | 352 回调注册顺序 |
+| 音调/声道错、首包咔哒 | 353 忽略 AUDIO_CFG_EVT |
+| 断开后搜不到 | 354 不可发现状态未恢复 |
+| 重连失败 | 355 未先 disconnect |
+| 内存不足 | 356 BLE 内存未释放 |
+| Wi-Fi 大流量卡顿 | 357 共存未开 |
+
+### 9.30 esp32-camera 驱动（358–373，源：idf-camera-driver.md）
+
+| 现象 | 先查 |
+|---|---|
+| frame buffer malloc failed | 358 PSRAM 未开/太小 |
+| fb_count=2 只见 1 帧 | 359 LATEST 队列压缩 |
+| fb_get 卡 4s 返 NULL | 360 无 VSYNC/PCLK |
+| quality 调反 | 361 0-63 与 0-100 语义相反 |
+| RGB565 偏色 | 362 大端解释 |
+| RGB 慢/丢行 | 363 每帧 memcpy |
+| PSRAM DMA 花屏 | 364 cache 一致性 |
+| 20MHz 丢帧 | 365 高速采样时序 |
+| 黑屏探测失败 | 366 PWDN 极性 |
+| sccb_i2c_port 无效 | 367 仅 sda=-1 生效 |
+| SCCB 400k 不生效 | 368 默认 100k 非上限 |
+| 多任务抢帧 | 369 单队列 |
+| 丢帧 OVF | 370 消费慢 |
+| S3 找硬件编码器 | 371 不存在 |
+| GC 设 JPEG 无效 | 372 support_jpeg=false |
+| 归还后再读花屏 | 373 DMA 覆写 |
+

@@ -1,6 +1,6 @@
 # ROADMAP — easyesp 沉淀进度
 
-> 状态：文档对齐沉淀（未上板实测；API 对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档；含《ESP32 软件开发避坑手册（量产级）》文档沉淀）**＋** 实战工程沉淀（BLE HID / 实时控制 / IoT 网关 / 语音 AI 助手（xiaozhi） / MAX30102 心率血氧 / 电机控制与 CAN（FOC 轮腿） / Mind+ 教育机器人（瑞龙 ESP32-E） / MicroPython 商用环境控制器（env-controller） / RS-485 Modbus RTU 主机（tiny485-mbrtu） / BLE+微信小程序外设（cw_esp32_ble_weapp） / POV 裸眼 3D 风扇屏（3-d-bare-eye-fan-screen） / ESP32-CAM 双机智能小车（stm32-car-project） / Wi-Fi NAT 中继路由（esp32s3-wifi-relay） / IoT 浇水控制器（esp32-watering） / ESP-IDF 摄像头图传（esp-idf-camera） / 力反馈旋钮（super_knob） / 多 App 模拟器掌机（retro-go on ESP32-S3） / 量产烧录分发包（ESP32-C3 无线音频收发器） / 写字机器人闭环运动平台（3-DIM-Motion-Platform-ESP32）/ LTE 短信寻呼机（EDA-Pager）/ 巴法云智能开关（esp_usb_hub）二十一份文档与坑清单 #36–81、#94–223、#227–256，源自已上板运行的源工程，转写未二次复测；另 SPI 屏驱动配方为库内五工程屏事实聚合（坑 #224–226），以太网 #257–266、USB-OTG/TinyUSB #267–278、ESP-NOW Mesh 组网（FDRS）#279–300 与量产安全 #301–320 为源码精读类（未上板复测）。
+> 状态：文档对齐沉淀（未上板实测；API 对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档；含《ESP32 软件开发避坑手册（量产级）》文档沉淀）**＋** 实战工程沉淀（BLE HID / 实时控制 / IoT 网关 / 语音 AI 助手（xiaozhi） / MAX30102 心率血氧 / 电机控制与 CAN（FOC 轮腿） / Mind+ 教育机器人（瑞龙 ESP32-E） / MicroPython 商用环境控制器（env-controller） / RS-485 Modbus RTU 主机（tiny485-mbrtu） / BLE+微信小程序外设（cw_esp32_ble_weapp） / POV 裸眼 3D 风扇屏（3-d-bare-eye-fan-screen） / ESP32-CAM 双机智能小车（stm32-car-project） / Wi-Fi NAT 中继路由（esp32s3-wifi-relay） / IoT 浇水控制器（esp32-watering） / ESP-IDF 摄像头图传（esp-idf-camera） / 力反馈旋钮（super_knob） / 多 App 模拟器掌机（retro-go on ESP32-S3） / 量产烧录分发包（ESP32-C3 无线音频收发器） / 写字机器人闭环运动平台（3-DIM-Motion-Platform-ESP32）/ LTE 短信寻呼机（EDA-Pager）/ 巴法云智能开关（esp_usb_hub）二十一份文档与坑清单 #36–81、#94–223、#227–256，源自已上板运行的源工程，转写未二次复测；另 SPI 屏驱动配方为库内五工程屏事实聚合（坑 #224–226），以太网 #257–266、USB-OTG/TinyUSB #267–278、ESP-NOW Mesh 组网（FDRS）#279–300、量产安全 #301–320、ADC/传感器文档校准 #321、NimBLE/GATT #322–335、ULP 协处理器 #336–348、经典蓝牙 A2DP #349–357、esp32-camera 驱动 #358–373 为源码精读类（未上板复测）。
 
 ## 已沉淀（本轮，全部文档对齐官方文档、未上板实测）
 
@@ -303,3 +303,15 @@
 | v1.4.0 审计修复轮 | 用户 m08963 提供 Codex 深度审计报告（easyesp-skill-audit.md）：validator 7 缺陷（V1 跨文件非 volatile+ISR 漏检、V2 char '"' 吞噬 R3/R4 静默、V3 宏封装、V4 漏 .h、V5 白名单窄、V6 JSON 碎文本、V7 const 误判）+ 栈宏/ISR 调用形态 + 5 结构项（S1 description 3112 字符、S2 资源表 42KB 膨胀、S3 自更新缺 codex、S4 正例未跑、S5 文案滞后）。全部修复：validator 1.2.0 + 新测试 8 文件（28+2 单测全绿）+ description ~400 字符 + 资源表迁 references/index.md + ci_check 加 3 断言 + 正例 4 任务书首次实跑（evals/results.md） |
 | v1.4.0 发布 | tag v1.4.0 @ 8f5bfc1（Git Data API 推送，github.com 传输间歇 reset 时兜底）+ GitHub Release「v1.4.0 — 外部审计修复与评测闭环」+ About 同步（40 份/321 条/212 规则）+ 坑 321（ADC 文档校准）+ symptom-quickref §9.26 |
 | 评测扩展轮 | evals 新域 6 本任务书（eth-w5500/usb-cdc-hid/fdrs-mesh/secure-production/audio-pdm/lcd-spi-ili9341）由独立探针实跑：6/6 PASS、validator 全 0/0；任务书 2 处引用错误（USB v3 API 写反、音频文档/坑号错位）修正；ci_check 新增 evals 任务书完整性检查 |
+
+## 第八十轮：四域官方源码精读（NimBLE / ULP / A2DP / esp32-camera）。2026-12-09
+
+| 产物 | 内容 |
+|---|---|
+| references/idf-ble-nimble.md（第 41 份） | esp-nimble 官方源码精读：芯片矩阵/集成生命周期/表驱动服务（svc_attr flags）/count-start 资源模型/notify 正确姿势（自定义 notify 不查 CCCD）/legacy 与 EXT_ADV 矩阵/MTU/安全与 NVS 绑定/14 坑 |
+| references/ulp-riscv-coprocessor.md（第 42 份） | 官方源码精读：S2/S3 ULP-RISC-V 与 C6 LP core 差异矩阵（C6 无 ulp_riscv）/开发模型（无 ulp_main_entry、栈=保留区剩余）/唤醒源全表（TIMER/GPIO 两源+SW 中断）/ULP 侧 API 全表/构建 Kconfig 数值（S2/S3 8176B、C6 16352B）/13 坑 |
+| references/classic-bt-a2dp.md（第 43 份） | 官方源码精读：仅 ESP32 支持 Classic BT（S3/C3/C6 不可用）/初始化全链顺序/事件机/数据流 data_cb→32KB ringbuf→I2S/参数协商与重配/发现配对 CoD/延迟上报/9 坑 |
+| references/idf-camera-driver.md（第 44 份） | 组件源码精读：分层/初始化序/camera_config_t 全字段/帧池与 DMA（fb_count+LATEST 队列压缩/RGB 强制行宽整除/PSRAM DMA cache）/JPEG 双语义/探测链 PID 竞争/16 坑；修正 idf-camera-mjpeg.md #188 副因 |
+| 坑 322–373（52 条） | NimBLE 14（322–335）+ ULP 13（336–348）+ A2DP 9（349–357）+ camera 16（358–373） |
+| symptom-quickref | §9.27 NimBLE / §9.28 ULP / §9.29 A2DP / §9.30 camera 映射 + 头部覆盖范围 373 |
+| 收口更新 | SKILL/README/ROADMAP 状态行 44 份/373 条 + SKILL 触发词（NimBLE、BLE、经典蓝牙、A2DP、ULP、摄像头）+ 能力边界四项从「未沉淀」移入「已沉淀」+ 实测状态声明 23 份源码精读口径 + references/index.md 4 行 |

@@ -1,7 +1,7 @@
 # 已知坑清单（种子版，按使用逐步实测补充）
 
 > 何时读：编译/烧录/运行出现任何异常症状，按关键词先来本表对号入座；报文→编号映射见 symptom-quickref.md。
-> 状态：知识沉淀（#1–35 对齐官方文档、#82–93 源自用户提供的《ESP32 软件开发避坑手册（量产级）》文档，均未上板实测；**#36–81、#94–223、#227–250 源自已上板工程**（用户提供的真实硬件运行项目，含 MicroPython 商用工程、Modbus 主机库、BLE 小程序外设、POV 风扇屏、ESP32-CAM 双机小车、Wi-Fi NAT 中继路由、IoT 浇水控制器、ESP-IDF 摄像头图传、力反馈旋钮、多 App 模拟器掌机、量产烧录分发包、写字机闭环运动平台与 LTE 短信寻呼机）；#224–226 为 SPI 屏驱动类（文档对齐+库内工程聚合，未逐款复测）；#251–256 消费云控/巴法云源自用户提供的工程（上板状态未核实，坑为源码转写）；#257–266 以太网 RMII/SPI 与 #267–278 USB-OTG/TinyUSB 为 espressif 官方仓库源码精读，#279–300 ESP-NOW Mesh 组网（FDRS）为社区仓库源码精读，#301–320 量产安全类（Secure Boot V2 / Flash Encryption / NVS 加密 / eFuse / RMA）为 esp-idf examples/security 与 esp_secure_cert_mgr 官方源码精读，均未上板复测。API/报文对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档）
+> 状态：知识沉淀（#1–35 对齐官方文档、#82–93 源自用户提供的《ESP32 软件开发避坑手册（量产级）》文档，均未上板实测；**#36–81、#94–223、#227–250 源自已上板工程**（用户提供的真实硬件运行项目，含 MicroPython 商用工程、Modbus 主机库、BLE 小程序外设、POV 风扇屏、ESP32-CAM 双机小车、Wi-Fi NAT 中继路由、IoT 浇水控制器、ESP-IDF 摄像头图传、力反馈旋钮、多 App 模拟器掌机、量产烧录分发包、写字机闭环运动平台与 LTE 短信寻呼机）；#224–226 为 SPI 屏驱动类（文档对齐+库内工程聚合，未逐款复测）；#251–256 消费云控/巴法云源自用户提供的工程（上板状态未核实，坑为源码转写）；#257–266 以太网 RMII/SPI 与 #267–278 USB-OTG/TinyUSB 为 espressif 官方仓库源码精读，#279–300 ESP-NOW Mesh 组网（FDRS）为社区仓库源码精读，#301–320 量产安全类（Secure Boot V2 / Flash Encryption / NVS 加密 / eFuse / RMA）为 esp-idf examples/security 与 esp_secure_cert_mgr 官方源码精读，#322–335 IDF 轨 NimBLE/GATT 为 esp-nimble 官方源码精读，#336–348 ULP 协处理器与 #349–357 经典蓝牙 A2DP 与 #358–373 esp32-camera 驱动为 espressif 官方/组件源码精读，均未上板复测。API/报文对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档）
 
 条目格式：`编号. 症状 | 根因 | 修法`（表格呈现）。编号稳定，实测补充只追加不改号。
 
@@ -549,5 +549,78 @@ S），量产一机一密；镜像内不留凭据 |
 | # | 症状 | 根因 | 修法 |
 |---|---|---|---|
 | 321 | 【ADC】照抄文档写 `adc_oneshot_new_adc_unit()` 编译报 undefined reference；C3 按 0–3.1V 设计分压近满量程读数失真 | 5.3 实际函数名是 `adc_oneshot_new_unit`（`_adc_unit` 是社区常见笔误）；C3 在 12dB 衰减下推荐量程约 0–2.5V，与 S3 的 0–3.1V 不可混用 | 头文件 esp_adc/adc_oneshot.h 为准（正例评测探针 m09207 实锤修正：peripheral-recipes.md §7 已同步改）；采锂电 4.2V 用 ≥2:1 分压留 20% 裕量 |
+
+
+## IDF 轨 NimBLE/GATT 类（322–335）
+
+| # | 症状 | 根因 | 修法 |
+|---|---|---|---|
+| 322 | `ble_gatts_start()` 返回 `ESP_ERR_NO_MEM` 或启动断言 | 资源未按 count_cfg 预留/超上限；count_cfg 只计数、不分配 | 按 `ble_gatts_count_cfg()` 返回的用量调 `sdkconfig`（BLE_GATTS_MAX_*），`start` 才真正 malloc |
+| 323 | 服务表少哨兵 → 遍历越界崩溃 | `ble_gatt_svc_def[]` 末项必须全零 | 数组以 `{0}` 结尾，不要用 NULL 指针混排 |
+| 324 | `val_handle` 句柄乱码/写坏 | 存放句柄的变量是栈局部，注册后函数返回 | 句柄用全局/静态变量，注册与连接回调间生命周期对齐 |
+| 325 | notify 发出但对端收不到 | 对端未写 CCCD 订阅，驱动不自动判断 | 只有收到 `ESP_GATTS_CONF_EVT` 或对端 CCCD 写入后才发；开发期可用 `ble_gatts_notify_custom` 强发（不查 CCCD） |
+| 326 | 单包 >20 字节被截断 | MTU 未交换（默认 23） | 连接后 `ble_gattc_exchange_mtu` 或对端主动；应用层分包 |
+| 327 | 断开后 conn_handle 复用导致异常 | handle 是循环复用的，回调里存了旧 handle | 以 `ESP_GATTS_DISCONNECT_EVT` 为准清零状态 |
+| 328 | host 任务栈溢出 | `CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE` 默认 4096 偏小 | 提到 5120-8192，大 GATT 表/多连接必调 |
+| 329 | 广播 UUID 端序错误 | 16 位 UUID 按小端在 `ble_uuid_t` 里 | 用 `BLE_UUID16_INIT()` 宏，勿手写字节序 |
+| 330 | 开 EXT_ADV 后 legacy 广播返回 ENOTSUP | `BT_NIMBLE_EXT_ADV=y` 时老 API 全部失效 | 迁移到 `ble_gap_ext_adv_*` 全套，或关掉 EXT_ADV |
+| 331 | 手动 controller init 返回 INVALID_STATE | `nimble_port_init()` 自动拉起 controller/HCI | 不要再手动 `esp_bt_controller_init/enable`（除非用 host-only 配置） |
+| 332 | deinit 后重启状态残留/断言 | `nimble_port_deinit` 后需同步 `esp_nimble_hci_deinit` 的顺序 | 按文档顺序 deinit：停 host → hci deinit → controller deinit |
+| 333 | periodic adv 在 ESP32 上不可用 | ESP32 不支持扩展广播硬件 | 换 S3/C3/C6，或放弃周期广播 |
+| 334 | 多连接下 mbuf 耗尽 | `CONFIG_BT_NIMBLE_MSYS1_BLOCK_COUNT` 偏小 | 按连接数×包数调大 msys 块数 |
+| 335 | 绑定掉电丢失 | `NVS_PERSIST` 默认关 | Kconfig 开 `BT_NIMBLE_NVS_PERSIST=y` + 自管 bond 存储 |
+
+## ULP 协处理器类（336–348）
+
+| # | 症状 | 根因 | 修法 |
+|---|---|---|---|
+| 336 | 主核读 ULP 变量恒 0 | 生成声明不带 volatile | 主核侧自写 `extern volatile uint32_t ulp_x;` |
+| 337 | `ulp_riscv_load_binary` 返回 `ESP_ERR_INVALID_SIZE` | bin 超保留区（S2/S3 上限 8176B） | 精简 ULP 代码或调 `CONFIG_ULP_COPROC_RESERVE_MEM`（S2/S3 硬顶 8176） |
+| 338 | 改 ULP 代码不生效 | bin 已嵌入主固件，只重烧主核不重编 | `idf.py build flash` 全量（ULP 无独立烧录） |
+| 339 | 深睡中 ULP 访问 SPI/UART 挂死 | ULP 只映射 RTC 域 | 只用 ADC/RTC IO/RTC I2C(S3)/touch/RTC_CNTL/SENS |
+| 340 | ULP 里 `printf` 链接失败 | ULP 工程无 newlib | `ulp_riscv_print_install` + `print_*` |
+| 341 | GPIO 唤醒重复触发/睡不下去 | 电平状态未清 | 每轮 `ulp_riscv_gpio_wakeup_clear()` |
+| 342 | ULP 栈被踩/异常复位 | `__stack_top` 即保留区末尾，栈无固定大小 | 减大 buffer、避免深调用链 |
+| 343 | 触摸唤醒无效 | 唤醒源枚举只有 TIMER/GPIO | ULP 侧判阈值后 `ulp_riscv_wakeup_main_processor()`（SW 中断） |
+| 344 | S3 首次 `ulp_riscv_run` 挂死（IDF-4510） | `COCPU_SEL` 清除时机 | 用 `ulp_riscv_config_and_run`，勿手抄寄存器操作 |
+| 345 | 深睡电流不降 | ULP `main` 没停机 | `main` 直接返回（自动 halt）或显式 `ulp_riscv_halt()` |
+| 346 | C6 抄 `ulp_riscv_*` 编译失败 | C6 是 LP core（组件 `ulp/lp_core`） | 用 `ulp_lp_core_run/load_binary/stop` + 位掩码唤醒源 |
+| 347 | ULP 内部中断不触发 | `ULP_RISCV_INTERRUPT_ENABLE` 默认 n | menuconfig 打开该选项 |
+| 348 | RTC ADC 读恒 0 | 未 `ulp_adc_init` 且只支持 ADC_UNIT_1 | 深睡前初始化 + 给 RTC_PERIPH 保电 |
+
+## 经典蓝牙 A2DP 类（349–357）
+
+| # | 症状 | 根因 | 修法 |
+|---|---|---|---|
+| 349 | `esp_bt_controller_enable(CLASSIC_BT)` 返回 `ESP_ERR_NOT_SUPPORTED` | S3/C3/C6 无 Classic BT 硬件 | 换 ESP32；Kconfig 里 A2DP 菜单项都不会出现 |
+| 350 | 上电即爆音/卡顿 | `data_cb` 里写 I2S/打日志/阻塞 | 回调里只 memcpy 进 ringbuf |
+| 351 | 周期性断流 underflow | ringbuf 水位不足或 I2S 任务饿死 | 加大 32KB 水位、提 BtI2STask 优先级 |
+| 352 | 事件丢失、漏 `PROF_STATE_EVT` | 回调注册晚于 `sink_init`；队列 10 且只等 10ms | 注册顺序放 `bluedroid_enable` 后 `sink_init` 前 |
+| 353 | 音调/声道错、首包咔哒 | 忽略 `ESP_A2D_AUDIO_CFG_EVT`；DMA 残留 | 按 mcc.cie.sbc 重配采样率/声道，保持 `auto_clear=true` |
+| 354 | 断开后手机搜不到 | 连接时设了 NON_DISCOVERABLE 且未恢复 | 断开事件里恢复 `set_scan_mode` |
+| 355 | 重连失败 | 对已连状态直接 connect | 先 `esp_a2d_sink_disconnect` 再 connect |
+| 356 | 初始化内存不足 | BLE 内存未释放 | `esp_bt_controller_mem_release(ESP_BT_MODE_BLE)` + BR/EDR only |
+| 357 | Wi-Fi 大流量时卡顿/断流 | 软件共存抢占 | 开 `CONFIG_ESP_COEX_SW_COEXIST_ENABLE`，必要时 bluedroid 锁核 |
+
+## IDF 轨 esp32-camera 驱动类（358–373）
+
+| # | 症状 | 根因 | 修法 |
+|---|---|---|---|
+| 358 | `frame buffer malloc failed` | PSRAM 未开/太小（UXGA JPEG 384KB/帧，fb_count=2 需 ≥4MB） | 开 `CONFIG_SPIRAM`，降分辨率或 fb_count |
+| 359 | fb_count=2 + LATEST 只见 1 帧缓冲 | 队列被压成 `fb_count-1` | fb_count=3，或改 WHEN_EMPTY |
+| 360 | `fb_get` 卡 4s 返 NULL | 无 VSYNC/PCLK：接线/PWDN/XCLK 不对 | 看 `Detected camera at address=` 日志，量 XCLK |
+| 361 | 调 `jpeg_quality` 画质反降/体积反增 | 两套语义相反：config 0-63 越小越好；`frame2jpg` 0-100 越大越好 | 按接口分别记忆，转码用 frame2jpg 语义 |
+| 362 | RGB565 偏色（红蓝互换/发紫） | 转换器默认按**大端**解释 | `jpgSetRgb565BE(false)` 或自行 swap |
+| 363 | RGB/YUV 慢、丢行，开 Wi-Fi 更糟 | 每帧 memcpy 过滤 + 写 PSRAM | 采 JPEG，再 `fmt2rgb888/frame2bmp` |
+| 364 | PSRAM DMA 偶发花屏/半帧 | DMA 绕 cache，读 fb 前未同步 | 保持驱动 `esp_cache_msync`；读 fb 前勿假设一致 |
+| 365 | 20MHz 下 OV2640 丢帧 | >10MHz 切高速采样，时序更敏感 | 降 10MHz 验证；S3 注意 160MHz 整除 |
+| 366 | 上电黑屏、探测全失败 | 反相 PWDN 模组按 1=断电处理 | 改 `pin_pwdn=-1` 或加反相电路 |
+| 367 | 指定 `sccb_i2c_port` 无效 | 仅 `pin_sccb_sda == -1` 时才读该字段 | 二者对齐，或 sda=-1 复用系统总线 |
+| 368 | SCCB 提速 400k 不生效 | 默认 100000（范围 100k-400k，**非上限**） | 改 `CONFIG_SCCB_CLK_FREQ` |
+| 369 | 多任务同时 `fb_get` 抢帧/死等 | 全局单 `cam_obj`/单队列 | 单抓帧任务 + 自建分发队列 |
+| 370 | 丢帧 `FBQ-SND/OVF` | 消费慢，队满丢最旧或停 DMA | 降分辨率/质量，或改 LATEST |
+| 371 | S3 找不到“硬件 JPEG 编码器” | 不存在；`esp_jpeg` 只是解码 | 转码只能软件 `fmt2jpg` |
+| 372 | GC0308/GC2145 设 JPEG 无效 | `support_jpeg=false`，`set_quality` 是 dummy | 只能 RGB565/YUV422/GRAYSCALE |
+| 373 | 重复归还 fb / 归还后再读 buf 画面花 | `fb_return` 后槽位重新开 DMA 覆写 | 归还即弃指针，读数据必须在 `fb_return` 前完成 |
 
 使用约定：新坑追加编号＋症状原文，标注「未实测/已实测」；实测后把「以官方文档为准」替换为实测值。
