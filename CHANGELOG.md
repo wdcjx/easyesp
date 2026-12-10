@@ -1,13 +1,23 @@
 # 更新日志
 
+格式：面向技能使用者与贡献者的变更摘要；工程级细节见 ROADMAP.md 各轮沉淀表。
+
+## 1.6.2（2026-12-10）
+
+- 工作流新增**完成契约**：交付说明分项报告改动 / 实际跑过的检查 / 产物 / 设备动作 / 实测现象 / 假设与剩余风险。
+- 实测状态声明新增**验证梯度**七档（文档对齐→静态检查→编译→烧录→启动确认→功能实测→现场验证），交付时标明到达档位。
+- 硬约束新增**硬件动作授权闸门**：烧录 / 擦除 / eFuse / 保护位 / 预配前复述精确目标并取得本次授权。
+- 修复 validator 调用路径：SKILL.md 第 4 步由项目相对路径改为 `<skill-dir>/scripts/…`（用户工程为 cwd 时原写法找不到脚本）；
+  evals/README 与 wifi-reconnect-nvs 任务书同步；validator 不可用时须如实声明。
+- CI 新增技能契约断言（validator 路径 / 任务书路径 / 完成契约在位）；README.en 速查映射 #1–373→#1–423。
+- （格式说明行上移至标题下，1.6.1 节位置不变。）
+
 ## 1.6.1（2026-12-10）
 
 - 文档口径补正：edge-ai-espdl / console-repl / matter-thread / core-dump-forensics 的状态声明与实读源码对齐，
   并修正 console 历史选项归属、esp-dl Model 参数类型、coredump 文件头字段说明等细节（核对 ESP-IDF v5.3.1 与 esp-dl master）。
 - CI 纪律：新增「版本一致」断言（SKILL frontmatter == CHANGELOG 顶节），修复此前 frontmatter 停留 1.4.0、
   与 CHANGELOG（1.6.0）/tag 漂移的问题；同步 README.en.md 文档计数 45→50。
-
-格式：面向技能使用者与贡献者的变更摘要；工程级细节见 ROADMAP.md 各轮沉淀表。
 
 ## 1.6.0（2026-12-09）
 

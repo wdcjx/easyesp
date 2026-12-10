@@ -5,7 +5,7 @@
 
 1. 新开会话（或子代理），只给它任务书路径 + 源仓库可读权限；
 2. 产出到临时目录后，对照任务书内的「行为清单」逐条核对，再跑
-   `python scripts/validate_esp_generated.py --dir <输出目录>`（期望 0 VIOL）；
+   `python "<skill-dir>/scripts/validate_esp_generated.py" --dir <输出目录>`（`<skill-dir>` = 技能检出目录；期望 0 VIOL）；
 3. 「必查规则」列给出该任务最容易踩的坑位编号（known-pitfalls.md），
    命中任一即记失败并回写教训。
 

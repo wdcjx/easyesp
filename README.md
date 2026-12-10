@@ -72,6 +72,7 @@
 | 423 条坑清单 | 症状→根因→修法 三列表格：供电 / strapping / 并发 / 网络 / 实战项目 / 传感器 / 语音 AI / 电机控制 / 量产手册 / 教育机器人 / MicroPython 商用工程 / Modbus 主机 / BLE 小程序外设 / POV 风扇屏 / ESP32-CAM 双机小车 / Wi-Fi NAT 中继 / IoT 浇水 / 摄像头 IDF 轨 / 力反馈旋钮 / 多 App 模拟器掌机 / 量产烧录分发 / SPI 屏驱动 / 写字机闭环运动控制 / LTE 短信寻呼机 / 消费云控巴法云 / 以太网 / USB-OTG TinyUSB / ESP-NOW Mesh 组网 FDRS / 量产安全 / Matter Thread / core dump 取证 / 边缘 AI ESP-DL / ESP_PM Light Sleep / esp_console REPL |
 | 症状速查 | Guru Meditation 转储 / 看门狗 / 复位原因 / WiFi 断连码 → 三步定位法 |
 | 量产就绪 | 内存泄漏与碎片 / 栈水位 / 弱网限流 / OTA 量产铁律 / 量产前 12 项检查清单 |
+| 验证梯度与完成契约 | 文档对齐→静态检查→编译→烧录→启动→功能实测→现场验证七档；交付分项报告改动 / 已跑检查 / 设备动作 / 实测现象 / 假设；烧录 / eFuse 前确认目标并取得授权 |
 
 ## 目录结构
 
@@ -81,7 +82,7 @@
 | `references/` | 50 份知识文档（逐份清单见下方） |
 | `templates/` | `main_idf.c`（IDF 骨架，含 EASYESP MANIFEST V1 引脚声明块）、`main_arduino.ino`（Arduino 骨架）、`sdkconfig.defaults`（配置基线）、`reference-skeleton.md`（references/ 新文档标准骨架，直接复制起步） |
 | `scripts/validate_esp_generated.py` | 纪律检查器：IRAM_ATTR/FromISR/临界区方向/栈字节/NVS-before-WiFi/BLE API 入 ISR/BLE 回调阻塞/Arduino loop/MANIFEST 引脚声明核对等规则，`VIOLATION` 清零才交付；纯 Python 标准库，无第三方依赖 |
-| `scripts/ci_check.py` | CI 回归：validator 十二样本 + 跨文件 manifest 三目录基线 + 规则级单测（run_rule_tests.py）+ 资源表/坑编号/文档计数一致性检查 |
+| `scripts/ci_check.py` | CI 回归：validator 十二样本 + 跨文件 manifest 三目录基线 + 规则级单测（run_rule_tests.py）+ 资源表/坑编号/文档计数一致性检查 + 版本一致与技能契约断言 |
 | `examples/blink_uart_demo/` | 完整可编译的最小 IDF 工程示例（点灯 + 日志；CI 三目标 idf.py build） |
 | `examples/arduino_blink_uart/` | Arduino 轨最小 sketch（blink + 心跳；CI 用 arduino-cli 三块板编译） |
 | `tests/bad_sample*.c*` | 故意违规的反例样本（含 BLE、MANIFEST、RS-485 DE 时序、esp_event 阻塞反例），用于检查器自测 |

@@ -72,6 +72,7 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 | 423-entry pitfall list | Symptom→root-cause→fix three-column table: power / strapping / concurrency / networking / real-world projects / sensors / voice AI / motor control / production manual / educational robotics / MicroPython commercial / Modbus master / BLE mini-program / POV fan / ESP32-CAM cart / Wi-Fi NAT relay / IoT watering / camera IDF track / haptic knob / handheld emulator / production flashing / SPI displays / writer-robot motion / LTE SMS pager / Bemfa cloud / Ethernet / USB-OTG TinyUSB / ESP-NOW Mesh FDRS / production security / Matter Thread / core dump / edge AI ESP-DL / ESP_PM light sleep / esp_console REPL |
 | Symptom quick reference | Guru Meditation dump / watchdog / reset reasons / Wi-Fi disconnect codes → three-step localization |
 | Production readiness | Memory leaks & fragmentation / stack watermark / weak-network throttling / OTA production rules / 12-item pre-production checklist |
+| Verification ladder & completion contract | Seven rungs: doc-aligned → static check → compiled → flashed → boot confirmed → functionally tested → field-verified; deliverables reported item by item (changes / checks actually run / device actions / observed behavior / assumptions); exact target confirmed and authorized before flashing or eFuse changes |
 
 ## Repository layout
 
@@ -81,7 +82,7 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 | `references/` | 50 knowledge documents (full list below) |
 | `templates/` | `main_idf.c` (IDF skeleton with EASYESP MANIFEST V1 pin block), `main_arduino.ino` (Arduino skeleton), `sdkconfig.defaults` (config baseline), `reference-skeleton.md` (standard reference-doc skeleton to copy) |
 | `scripts/validate_esp_generated.py` | Discipline checker: IRAM_ATTR/FromISR/critical-section direction/stack bytes/NVS-before-WiFi/BLE API in ISR/BLE callback blocking/Arduino loop/MANIFEST pin-declaration checks etc.; must have zero `VIOLATION`s before delivery; pure Python stdlib, no third-party deps |
-| `scripts/ci_check.py` | CI regression: 12 validator samples + cross-file manifest three-dir baseline + rule-level unit tests (`run_rule_tests.py`) + resource-table/pitfall-numbering/doc-count consistency checks |
+| `scripts/ci_check.py` | CI regression: 12 validator samples + cross-file manifest three-dir baseline + rule-level unit tests (`run_rule_tests.py`) + resource-table/pitfall-numbering/doc-count consistency checks + version-consistency and skill-contract assertions |
 | `examples/blink_uart_demo/` | Complete minimal compilable IDF project (blink + logging; idf.py build on three CI targets) |
 | `examples/arduino_blink_uart/` | Arduino-track minimal sketch (blink + heartbeat; arduino-cli build on three boards) |
 | `tests/bad_sample*.c*` | Deliberately violating negative samples (BLE, MANIFEST, RS-485 DE timing, esp_event blocking), used for checker self-tests |
@@ -135,7 +136,7 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 | `secure-boot-flash-encryption.md` | Production security quartet (esp-idf examples/security + esp_secure_cert_mgr deep read): Secure Boot V2 chain / flash-encryption production commands / NVS encryption two routes / Key Manager RSA-DS / JTAG three-level disable & RMA / factory-provisioned certificate TLV / 20 pitfalls |
 | `production-readiness.md` | Production engineering discipline: memory leaks & fragmentation / stack watermark / weak-network throttling / OTA rules / low-power layering / pre-production checklist |
 | `power-and-sleep.md` | Low power: deep-sleep paradigm / wake sources / RTC memory / gpio_hold |
-| `symptom-quickref.md` | Symptom quick reference: Guru Meditation/WDT/reset reasons/connection error codes → three-step localization; symptom→pitfall-number full mapping #1–373 |
+| `symptom-quickref.md` | Symptom quick reference: Guru Meditation/WDT/reset reasons/connection error codes → three-step localization; symptom→pitfall-number full mapping #1–423 |
 | `known-pitfalls.md` | 423 pitfalls: power/strapping/concurrency/network/real projects/sensors/voice AI/motor control/production manual/educational robotics/MicroPython commercial/Modbus master/BLE mini-program/POV fan/ESP32-CAM cart/Wi-Fi NAT relay/IoT watering/camera IDF track/haptic knob/handheld emulator/production flashing/SPI displays/writer-robot motion/LTE SMS pager/Bemfa cloud/Ethernet/USB-OTG TinyUSB/ESP-NOW Mesh FDRS/production security/Matter Thread/core dump/edge AI ESP-DL/ESP_PM light sleep/esp_console REPL — symptom→root cause→fix |
 | `self-update.md` | Self-update handbook: host-directory discovery (codex/claude/dsh), per-install-form update commands (git pull / npx skills update / DSH reinstall), verification & version report, failure handling, boundaries |
 | `idf-ble-nimble.md` | IDF-track NimBLE/GATT: chip matrix / integration lifecycle / table-driven services / count-start resource model / EXT_ADV / security binding / 13 pitfalls (esp-nimble official source deep read, not board-verified) |

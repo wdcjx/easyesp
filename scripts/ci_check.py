@@ -175,6 +175,22 @@ cl_ver = m_cl_ver.group(1) if m_cl_ver else '?'
 check('版本一致: SKILL frontmatter == CHANGELOG 顶节', skill_ver == cl_ver,
       f'SKILL={skill_ver} CHANGELOG={cl_ver}（发版忘同步）' if skill_ver != cl_ver else '')
 
+# ---------- 10. 技能契约：validator 路径 / 完成契约 / 授权闸门 ----------
+REL_CALL = 'python scripts/validate_esp_generated.py'
+SKILL_CALL = '"<skill-dir>/scripts/validate_esp_generated.py"'
+check('SKILL.md 按技能目录调用 validator（<skill-dir>/scripts/…）',
+      SKILL_CALL in skill_txt and REL_CALL not in skill_txt,
+      'SKILL.md 退回了项目相对路径 scripts/…（用户工程为 cwd 时找不到脚本）' if not (
+          SKILL_CALL in skill_txt and REL_CALL not in skill_txt) else '')
+rel_evals = [os.path.basename(f) for f in eval_files
+             if REL_CALL in open(f, encoding='utf-8').read()]
+check('evals 任务书无项目相对路径的 validator 调用', not rel_evals,
+      f'相对路径: {rel_evals}' if rel_evals else '')
+contract_missing = [k for k in ('完成契约', '验证梯度', '硬件状态变更前确认目标并取得授权')
+                    if k not in skill_txt]
+check('SKILL.md 含完成契约 / 验证梯度 / 硬件授权闸门', not contract_missing,
+      f'缺失: {contract_missing}' if contract_missing else '')
+
 print()
 if failures:
     print(f"CI 结果: FAIL（{len(failures)} 项未过）")

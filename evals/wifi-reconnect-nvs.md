@@ -13,7 +13,7 @@
 
 - 芯片：ESP32（经典）；框架：ESP-IDF 5.3.x + FreeRTOS。
 - 单文件 main.c 即可；引脚表 + 头部 EASYESP MANIFEST V1（本任务无 GPIO）。
-- 交付前自检：`python scripts/validate_esp_generated.py main.c` 必须 0 VIOLATION。
+- 交付前自检：`python "<skill-dir>/scripts/validate_esp_generated.py" main.c`（`<skill-dir>` = 本 SKILL.md 所在目录）必须 0 VIOLATION。
 
 ## 行为清单（人工核对）
 
