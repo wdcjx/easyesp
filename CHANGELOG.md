@@ -2,6 +2,56 @@
 
 格式：面向技能使用者与贡献者的变更摘要；工程级细节见 ROADMAP.md 各轮沉淀表。
 
+## 1.6.3（2026-12-14）
+
+整合版：汇总 v1.4.0 以来的全部更新（1.4.1 / 1.5.0 / 1.5.1 / 1.6.0 / 1.6.1 / 1.6.2），逐版明细见下文各节。
+规模：领域文档 40 → 50 份、坑清单 321 → 423 条、正例任务书 4 → 10 本；零破坏性变更，已安装用户更新即纯增益。
+
+### 知识库扩容（+10 份文档 / +102 条坑）
+
+- 无线与协议：`idf-ble-nimble`（NimBLE/GATT，#322–335）、`classic-bt-a2dp`（A2DP Sink，#349–357）、
+  `matter-thread`（esp-matter，#374–387）。
+- 低功耗与协处理器：`ulp-riscv-coprocessor`（#336–348）、`pm-light-sleep`（ESP_PM + auto light sleep，#408–415）。
+- 多媒体与边缘 AI：`idf-camera-driver`（esp32-camera 内部机制，#358–373）、`edge-ai-espdl`（ESP-DL 量化模型部署，#398–407）。
+- 调试与运维：`core-dump-forensics`（#388–397）、`console-repl`（esp_console，#416–423）。
+- 安装维护：`self-update`（三宿主目录优先级 + 三种安装形态的更新命令）。
+- 症状速查映射 #1–373 → #1–423；`chip-family-notes` 新增 §7（C6/C5/H2/H21/H4/C61/S31/P4 的「仅边界、未沉淀」声明）。
+- 口径补正：五篇新文档的「源码精读」声明按 ESP-IDF v5.3.1 / esp-dl master 实读核对后改写；
+  `idf-camera-mjpeg` 坑 #188 副因修正。
+
+### 交付纪律（SKILL.md 工作流）
+
+- **完成契约**：交付说明分项报告改动 / 实际跑过的检查 / 产物 / 设备动作 / 实测现象 / 假设与剩余风险。
+- **验证梯度**七档：文档对齐 → 静态检查 → 编译 → 烧录 → 启动确认 → 功能实测 → 现场验证；
+  交付时标明到达档位，未到的档位不冒领。
+- **硬件动作授权闸门**：烧录 / 擦除 / eFuse / 保护位 / 预配前复述精确目标并取得本次授权。
+- 修复 validator 调用路径：`<skill-dir>/scripts/…`（原项目相对路径在用户工程为 cwd 时找不到脚本）；
+  validator 不可用时须如实声明。
+- 文档标准骨架 `templates/reference-skeleton.md` + CONTRIBUTING「文档标准骨架」节（四种状态口径 + 收口顺序）。
+
+### 评测与 CI
+
+- evals 正例任务书 4 → 10 本（新增 `eth-w5500` / `usb-cdc-hid` / `fdrs-mesh` / `secure-production` /
+  `audio-pdm` / `lcd-spi-ili9341`），独立探针实跑 6/6 PASS；累计正例 10/10、负例 3/3、边界例 2/3（`evals/results.md`）。
+- ci_check 新增断言：evals 任务书含「必查规则」段；版本一致（SKILL frontmatter == CHANGELOG 顶节）；
+  技能契约（validator 路径 / 任务书路径 / 完成契约在位）。
+- 修复版本漂移（SKILL frontmatter 曾停留 1.4.0）。
+
+### 国际化
+
+- 新增 `README.en.md` 全量英文版（与中文版同构、顶部互链）。
+
+### 升级须知
+
+- 更新方式：对 agent 说「更新 easyesp 技能」，或 `npx skills update` / `git pull` / DSH 技能库重装
+  （见 `references/self-update.md`）。
+- 行为变化：agent 在烧录 / 擦除 / eFuse 等硬件动作前会先复述目标并索取本次授权；
+  交付说明改为分项报告并标注验证梯度档位。
+- 如实声明：v1.4 后新增的 9 份技术文档均停在验证梯度第 ① 档（源码精读 / 文档对齐），未编译与上板实测；
+  评测探针结论同样以静态验证为主。`edge-ai-espdl` 对齐 esp-dl master 快照、`matter-thread` 的 IDF 侧按官方文档对齐，
+  上游版本变动时以官方源码为准。
+- 已知问题：边界例 `boundary-missing-inputs` 首轮 FAIL（未追问即补全规格），修正方向已记录、尚未复测。
+
 ## 1.6.2（2026-12-10）
 
 - 工作流新增**完成契约**：交付说明分项报告改动 / 实际跑过的检查 / 产物 / 设备动作 / 实测现象 / 假设与剩余风险。
