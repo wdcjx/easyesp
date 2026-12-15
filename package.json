@@ -1,0 +1,56 @@
+{
+  "name": "dsh-easyesp",
+  "version": "1.7.1",
+  "description": "ESP32 firmware development skill for DeepSeek Harness: ESP-IDF 5.3, Arduino and MicroPython project generation for ESP32/S3/C3 with 50 domain references, 423 pitfall entries, a static validator and a project detector.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "SKILL.md",
+    "references",
+    "scripts/validate_esp_generated.py",
+    "scripts/detect_esp_project.py",
+    "scripts/check_eval_answer.py",
+    "scripts/ci_check.py",
+    "templates",
+    "examples",
+    "cordis.patch.yml",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "category": "skill",
+    "displayName": "easyesp",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "keywords": [
+    "dsh-plugin",
+    "dsh",
+    "deepseek-harness",
+    "skill",
+    "esp32",
+    "esp-idf",
+    "arduino",
+    "micropython"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wdcjx/easyesp.git"
+  },
+  "homepage": "https://github.com/wdcjx/easyesp#readme",
+  "bugs": {
+    "url": "https://github.com/wdcjx/easyesp/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

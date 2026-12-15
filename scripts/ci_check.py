@@ -25,6 +25,8 @@ CI 中由 .github/workflows/ci.yml 调用，exit 0 = 全部通过。
   10. 工程探测器单测（tests/test_detect_esp_project.py）+ 两仓库样例冒烟
   11. 版本一致（SKILL frontmatter == CHANGELOG 顶节）
   12. 技能契约（validator/detector 按技能目录调用 / 完成契约 / 授权闸门）
+  13. DSH 插件打包契约（package.json 的 dsh.bundle.patch / cordis.patch.yml /
+      lib/index.js / package.json 版本一致）
 
   真实编译验证（idf.py build 三目标 + arduino-cli 三板）在
   .github/workflows/build.yml——本脚本只做静态一致性回归。
@@ -255,6 +257,30 @@ contract_missing = [k for k in ('完成契约', '验证梯度', '硬件状态变
                     if k not in skill_txt]
 check('SKILL.md 含完成契约 / 验证梯度 / 硬件授权闸门', not contract_missing,
       f'缺失: {contract_missing}' if contract_missing else '')
+
+# ---------- 13. DSH 插件打包契约（awesome-dsh-plugin 收录要求） ----------
+pkg_path = os.path.join(ROOT, 'package.json')
+if os.path.exists(pkg_path):
+    try:
+        pkg = json.load(open(pkg_path, encoding='utf-8'))
+        patch_rel = ((pkg.get('dsh') or {}).get('bundle') or {}).get('patch')
+        patch_abs = os.path.join(ROOT, patch_rel) if patch_rel else ''
+        patch_ok = bool(patch_rel) and os.path.isfile(patch_abs)
+        check('package.json: dsh.bundle.patch 指向存在的 patch 文件', patch_ok,
+              f'patch={patch_rel}' if not patch_ok else '')
+        patch_txt = open(patch_abs, encoding='utf-8').read() if patch_ok else ''
+        check('cordis.patch.yml 注册 dsh-easyesp', 'dsh-easyesp' in patch_txt,
+              'patch 未插入 dsh-easyesp 行' if 'dsh-easyesp' not in patch_txt else '')
+        check('lib/index.js 存在（DSH skill provider）',
+              os.path.isfile(os.path.join(ROOT, 'lib', 'index.js')),
+              '缺少 lib/index.js' if not os.path.isfile(os.path.join(ROOT, 'lib', 'index.js')) else '')
+        check('package.json 版本 == SKILL 版本',
+              pkg.get('version') == skill_ver,
+              f"package.json={pkg.get('version')} SKILL={skill_ver}" if pkg.get('version') != skill_ver else '')
+    except (ValueError, KeyError, TypeError) as e:
+        check('package.json 可解析', False, repr(e))
+else:
+    check('package.json 存在（DSH 插件包）', False, 'package.json 缺失')
 
 print()
 if failures:

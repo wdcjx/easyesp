@@ -79,6 +79,7 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 | Path | Content |
 |---|---|
 | `SKILL.md` | Skill entry: mode routing, six-step workflow, 11 hard constraints, self-check list, project-archetype routing table |
+| `package.json` + `cordis.patch.yml` + `lib/index.js` | DSH plugin package: `dsh.bundle.patch` registers a skill provider that reads the root `SKILL.md` with the package root as resource base (zero npm dependencies, no build step) |
 | `references/` | 50 knowledge documents (full list below) |
 | `templates/` | `main_idf.c` (IDF skeleton with EASYESP MANIFEST V1 pin block), `main_arduino.ino` (Arduino skeleton), `sdkconfig.defaults` (config baseline), `reference-skeleton.md` (standard reference-doc skeleton to copy) |
 | `scripts/validate_esp_generated.py` | Discipline checker: IRAM_ATTR/FromISR/critical-section direction/stack bytes/NVS-before-WiFi/BLE API in ISR/BLE callback blocking/Arduino loop/MANIFEST pin-declaration checks etc.; must have zero `VIOLATION`s before delivery; pure Python stdlib, no third-party deps |
@@ -162,7 +163,13 @@ npx skills add wdcjx/easyesp
 
 This path is already verified on the author's embed repository: it detects the skill name, brings along `references/`, `scripts/` (validator), `templates/` etc., and writes `skills-lock.json` for reproducible team installs.
 
-**DeepSeek Harness (DSH)**: Sidebar → "Skill library" → paste the repository URL https://github.com/wdcjx/easyesp (auto-clone + hot reload), or place the whole `easyesp` folder under `~/.dsh/skills/easyesp`.
+**DeepSeek Harness (DSH)**: install as a plugin (recommended; registers the `easyesp` skill automatically):
+
+```bash
+dsh plugin --profile web add github:wdcjx/easyesp
+```
+
+Alternatively, use Sidebar → "Skill library" → paste the repository URL https://github.com/wdcjx/easyesp (auto-clone + hot reload), or place the whole `easyesp` folder under `~/.dsh/skills/easyesp`.
 
 **Manual**: `git clone https://github.com/wdcjx/easyesp.git`, rename the folder to `easyesp`, and place it under `~/.claude/skills/` (or `~/.dsh/skills/`).
 
@@ -176,7 +183,7 @@ New-Item -ItemType Junction -Path "$env:USERPROFILE\\.dsh\\skills\\easyesp" -Tar
 
 Once installed, mentioning ESP32 / ESP-IDF / Arduino / WiFi / blink and similar keywords in any session triggers the skill automatically, or you can name `easyesp` directly.
 
-**Update**: tell the agent "update easyesp skill" and it follows the matching path — skills-CLI installs run `npx skills update` (native subcommand; reads `skills-lock.json` written at install time and overwrites idempotently); clone installs run `git pull origin main` (auto-retry on network jitter); DSH skill-library installs just re-paste the repository URL. After updating, the agent reports the version change (doc count / pitfall count / new project docs).
+**Update**: tell the agent "update easyesp skill" and it follows the matching path — skills-CLI installs run `npx skills update` (native subcommand; reads `skills-lock.json` written at install time and overwrites idempotently); clone installs run `git pull origin main` (auto-retry on network jitter); DSH skill-library installs just re-paste the repository URL, and plugin installs use `dsh plugin --profile web update`. After updating, the agent reports the version change (doc count / pitfall count / new project docs).
 
 ## Quick start
 

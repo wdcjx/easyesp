@@ -79,6 +79,7 @@
 | 路径 | 内容 |
 |---|---|
 | `SKILL.md` | 技能主文件：模式路由、六步工作流、11 条硬约束、自检清单、工程原型表（agent 的入口） |
+| `package.json` + `cordis.patch.yml` + `lib/index.js` | DSH 插件包：`dsh.bundle.patch` 注册 skill provider，直接读取根 `SKILL.md`，资源基址为包根（零 npm 依赖、无构建步骤） |
 | `references/` | 50 份知识文档（逐份清单见下方） |
 | `templates/` | `main_idf.c`（IDF 骨架，含 EASYESP MANIFEST V1 引脚声明块）、`main_arduino.ino`（Arduino 骨架）、`sdkconfig.defaults`（配置基线）、`reference-skeleton.md`（references/ 新文档标准骨架，直接复制起步） |
 | `scripts/validate_esp_generated.py` | 纪律检查器：IRAM_ATTR/FromISR/临界区方向/栈字节/NVS-before-WiFi/BLE API 入 ISR/BLE 回调阻塞/Arduino loop/MANIFEST 引脚声明核对等规则，`VIOLATION` 清零才交付；纯 Python 标准库，无第三方依赖 |
@@ -167,7 +168,13 @@ npx skills add wdcjx/easyesp
 
 该方式在同作者 embed 仓库已实测：自动识别技能名，完整带上 `references/`、`scripts/`（validator）、`templates/` 等子目录，并生成 `skills-lock.json` 便于团队复现。
 
-**DeepSeek Harness (DSH)**：侧边栏「技能库」→ 粘贴仓库链接 https://github.com/wdcjx/easyesp 安装（自动克隆 + 热加载），或把整个 `easyesp` 文件夹放到 `~/.dsh/skills/easyesp`。
+**DeepSeek Harness (DSH)**：插件形式安装（推荐，自动注册 `easyesp` 技能）：
+
+```bash
+dsh plugin --profile web add github:wdcjx/easyesp
+```
+
+也可用侧边栏「技能库」→ 粘贴仓库链接 https://github.com/wdcjx/easyesp 安装（自动克隆 + 热加载），或把整个 `easyesp` 文件夹放到 `~/.dsh/skills/easyesp`。
 
 **手动**：`git clone https://github.com/wdcjx/easyesp.git`，把克隆出的文件夹改名为 `easyesp` 放到 `~/.claude/skills/`（或 `~/.dsh/skills/`）。
 
@@ -181,7 +188,7 @@ New-Item -ItemType Junction -Path "$env:USERPROFILE\.dsh\skills\easyesp" -Target
 
 装好后在任意会话中提到 ESP32 / ESP-IDF / Arduino / WiFi / 点灯 等关键词即可自动触发，或直接点名 `easyesp`。
 
-**更新**：对 agent 说一句「更新 easyesp 技能」即可自动走对应方式——skills CLI 安装执行 `npx skills update`（原生子命令，读安装时生成的 `skills-lock.json` 定位来源并幂等覆盖）；clone 安装自动 `git pull origin main`（网络抖动自动重试）；DSH 技能库安装重新粘贴一次仓库 URL。更新后 agent 汇报版本变化（文档份数 / 坑条数 / 新增实战档）。
+**更新**：对 agent 说一句「更新 easyesp 技能」即可自动走对应方式——skills CLI 安装执行 `npx skills update`（原生子命令，读安装时生成的 `skills-lock.json` 定位来源并幂等覆盖）；clone 安装自动 `git pull origin main`（网络抖动自动重试）；DSH 技能库安装重新粘贴一次仓库 URL，插件安装用 `dsh plugin --profile web update`。更新后 agent 汇报版本变化（文档份数 / 坑条数 / 新增实战档）。
 
 ## 快速使用
 

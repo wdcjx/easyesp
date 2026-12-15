@@ -84,6 +84,16 @@ references/ 下的文档高度同构，新文档从 [`templates/reference-skelet
   `review_signals` 只提示人工复核（如「已上板/实测通过」）。
 - 跑法与判读见 `evals/README.md`；checker 与 embed 仓库逐字节相同。
 
+## DSH 插件打包
+
+- `package.json` 的 `dsh.bundle.patch` 指向 `cordis.patch.yml`；patch 插入的 `name: 'dsh-easyesp'`
+  必须等于包名。`lib/index.js` 是零依赖 skill provider，读取根 `SKILL.md` 并以包根作为资源基址。
+- 移动/改名 `SKILL.md` 或调整 `references/`、`scripts/`、`templates/` 打包范围时，同步更新
+  `lib/index.js` 与 `package.json` 的 `files`。
+- 本地验证：`dsh plugin --profile test add <本地路径>` 后跑 `dsh --profile test --dump-config`，
+  应出现 `id: easyesp` 行；`npm pack --dry-run` 不应包含 `__pycache__`/`*.pyc`。
+- awesome-dsh-plugin 投稿只加 `data/plugins/wdcjx__easyesp.yml` 一份 YAML，不手改其生成的 README。
+
 ## 提交前自测
 
 ```bash

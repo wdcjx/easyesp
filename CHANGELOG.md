@@ -2,6 +2,22 @@
 
 格式：面向技能使用者与贡献者的变更摘要；工程级细节见 ROADMAP.md 各轮沉淀表。
 
+## 1.7.1（2026-12-15）
+
+### DSH 插件市场打包
+
+- 新增 `package.json`（`dsh.bundle.patch`）+ `cordis.patch.yml` + `lib/index.js`：把 easyesp 打包成
+  `dsh plugin add` 可安装的 DSH 插件；provider 直接读取根 `SKILL.md`，资源基址为包根
+  （`references/`、`scripts/`、`templates/` 保持相对路径可用），零 npm 依赖、无构建步骤。
+- 本地验证：`dsh plugin --profile easyesp-local-test add <repo>` 与 tarball 安装
+  （`npm pack` → `dsh plugin --profile easyesp-tgz-test add`）均成功；`dsh --dump-config` 出现
+  `id: easyesp` 行；打包 71 个文件，含 `SKILL.md`/`references`/`scripts`/`templates`/`examples`，
+  不含 `__pycache__`。
+- README / README.en 增加 DSH 插件安装命令 `dsh plugin --profile web add github:wdcjx/easyesp`；
+  仓库添加 `dsh-plugin` topic。
+- ci_check 新增 DSH 打包契约断言（`dsh.bundle.patch`、`cordis.patch.yml`、`lib/index.js` 与
+  `package.json` 版本一致）。
+
 ## 1.7.0（2026-12-15）
 
 ### SKILL.md 瘦身（19,852 → 12,910 字符，-35%）
