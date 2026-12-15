@@ -78,14 +78,18 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 
 | Path | Content |
 |---|---|
-| `SKILL.md` | Skill entry: mode routing, six-step workflow, 11 hard constraints, self-check list, resource table |
+| `SKILL.md` | Skill entry: mode routing, six-step workflow, 11 hard constraints, self-check list, project-archetype routing table |
 | `references/` | 50 knowledge documents (full list below) |
 | `templates/` | `main_idf.c` (IDF skeleton with EASYESP MANIFEST V1 pin block), `main_arduino.ino` (Arduino skeleton), `sdkconfig.defaults` (config baseline), `reference-skeleton.md` (standard reference-doc skeleton to copy) |
 | `scripts/validate_esp_generated.py` | Discipline checker: IRAM_ATTR/FromISR/critical-section direction/stack bytes/NVS-before-WiFi/BLE API in ISR/BLE callback blocking/Arduino loop/MANIFEST pin-declaration checks etc.; must have zero `VIOLATION`s before delivery; pure Python stdlib, no third-party deps |
-| `scripts/ci_check.py` | CI regression: 12 validator samples + cross-file manifest three-dir baseline + rule-level unit tests (`run_rule_tests.py`) + resource-table/pitfall-numbering/doc-count consistency checks + version-consistency and skill-contract assertions |
+| `scripts/detect_esp_project.py` | Read-only project detector: target/flash/partition table/OTA/component deps/IDF·Arduino·MicroPython track/encoding/conflicts + validator command; output envelope shared with embed's detect_mcu_project.py |
+| `scripts/check_eval_answer.py` | Mechanical answer-signal checker (byte-identical to embed): `answer_signals` substring/alternatives, `review_signals` for human review, `--self-test` |
+| `scripts/ci_check.py` | CI regression: 12 validator samples + cross-file manifest three-dir baseline + rule unit tests + evals.json contract + detector tests/smoke + resource-table/pitfall-numbering/doc-count + version and skill-contract assertions |
 | `examples/blink_uart_demo/` | Complete minimal compilable IDF project (blink + logging; idf.py build on three CI targets) |
 | `examples/arduino_blink_uart/` | Arduino-track minimal sketch (blink + heartbeat; arduino-cli build on three boards) |
 | `tests/bad_sample*.c*` | Deliberately violating negative samples (BLE, MANIFEST, RS-485 DE timing, esp_event blocking), used for checker self-tests |
+| `tests/evals.json` | Skill behaviour contract (same schema as embed): 10 generation + 6 negative/boundary + 3 danger (erase/eFuse/Secure Boot) cases; `check_eval_answer.py` judges answer signals per case |
+| `tests/test_detect_esp_project.py` | Detector unit tests: target/flash/partition overflow and overlap/target conflict/Arduino/MicroPython/encoding |
 | `tests/rule_snippets/` + `tests/run_rule_tests.py` | Rule-level unit tests: one minimal snippet per R1–R15/M1–M6 rule, asserting the rule ID fires and no R0 (message wording vs RULE_TABLE mismatch alerts immediately) |
 | `tests/manifest_ok/` `tests/project_conflict/` `tests/target_conflict/` | Cross-file aggregation samples: positive/negative cases for multi-component pin conflict (M5) and target conflict (M6) |
 | `.github/` | CI workflows (ci.yml static regression, build.yml real compilation), traffic recording (traffic-record.yml), issue templates (bug report / knowledge suggestion) |
@@ -180,6 +184,8 @@ Once installed, mentioning ESP32 / ESP-IDF / Arduino / WiFi / blink and similar 
 - **Discipline check**: `python scripts/validate_esp_generated.py <files...>` or `--dir <directory>`; exit code 0=pass, 1=VIOLATION, 2=usage error.
 - **Troubleshooting**: paste the Guru Meditation / WDT / reset log; follow the three-step method in `references/symptom-quickref.md`.
 - **Checker self-test**: `python scripts/validate_esp_generated.py tests/bad_sample_isr.c tests/bad_sample_task.c tests/bad_sample_ble.cpp tests/manifest_bad_sample.c tests/bad_sample_rs485.c tests/bad_sample_esp_event.c` (must FAIL), then `templates/main_idf.c tests/good_sample_ble.cpp tests/manifest_good_sample.c examples/blink_uart_demo/main/blink_uart_demo.c examples/arduino_blink_uart/arduino_blink_uart.ino` (must PASS); structured output via `--format json` (rule ID / line / severity).
+- **Retrofit an existing project**: run `python scripts/detect_esp_project.py <dir> --json` first to read target / flash / partition table / component deps / conflicts, then cross-check the report.
+- **Eval contract**: `python scripts/check_eval_answer.py --self-test`; judge live answers with the `<eval_id>.md` convention in `evals/README.md`.
 - **Rule-level unit tests**: `python tests/run_rule_tests.py` (28 rule cases + 2 contract cases: one minimal snippet per R1–R15/M1–M6 rule).
 - **Full CI regression**: `python scripts/ci_check.py` (12 validator samples + cross-file three directories + rule unit tests + consistency checks — same as GitHub Actions ci.yml; build.yml additionally compiles for real).
 

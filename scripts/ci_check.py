@@ -18,11 +18,19 @@ CI 中由 .github/workflows/ci.yml 调用，exit 0 = 全部通过。
   4. README.md 中坑计数声明 == known-pitfalls.md 实际条数（防忘更新）
   5. README.md 知识文档计数声明 == references/ 实际 .md 数
   6. README.md 文件树覆盖 references/ 全部文档（防新增文档忘加文件树行）
+  7. 规则级单测 tests/run_rule_tests.py
+  8. tests/evals.json 契约（id 唯一 / 类别固定四类 / 引用文档存在 /
+     required+forbidden+answer_signals 非空 / danger 与负例边界数量下限）
+  9. 答复信号检查器自测（scripts/check_eval_answer.py --self-test）
+  10. 工程探测器单测（tests/test_detect_esp_project.py）+ 两仓库样例冒烟
+  11. 版本一致（SKILL frontmatter == CHANGELOG 顶节）
+  12. 技能契约（validator/detector 按技能目录调用 / 完成契约 / 授权闸门）
 
   真实编译验证（idf.py build 三目标 + arduino-cli 三板）在
   .github/workflows/build.yml——本脚本只做静态一致性回归。
 """
 import glob
+import json
 import os
 import re
 import subprocess
@@ -155,17 +163,74 @@ check('规则级单测 run_rule_tests.py', r.returncode == 0,
       (tail[0] if tail else '') if r.returncode == 0 else r.stdout.strip()[-200:])
 
 
-# ---------- 8. evals 任务书完整性 ----------
-eval_files = [f for f in glob.glob(os.path.join(ROOT, 'evals', '*.md'))
-              if not os.path.basename(f).startswith(('negative-', 'boundary-'))
-              and os.path.basename(f) not in ('README.md', 'results.md')]
-bad_eval = [os.path.basename(f) for f in eval_files
-            if '必查规则' not in open(f, encoding='utf-8').read()]
-check(f'evals 任务书 {len(eval_files)} 份（均含「必查规则」）',
-      bool(eval_files) and not bad_eval,
-      f'缺必查规则: {bad_eval}' if bad_eval else '')
+# ---------- 8. tests/evals.json 契约（对齐 embed evals 基础设施） ----------
+evals_path = os.path.join(ROOT, 'tests', 'evals.json')
+if os.path.exists(evals_path):
+    try:
+        ev = json.load(open(evals_path, encoding='utf-8'))
+        cases = ev.get('cases', [])
+        ids = [c.get('id') for c in cases]
+        CATS = {'generation', 'discipline', 'symptom', 'danger'}
+        MODES = {'quick', 'discipline', 'debug'}
+        bad_cat = sorted({c.get('category') for c in cases} - CATS)
+        bad_mode = sorted({str(c.get('mode')) for c in cases} - MODES)
+        refs_dir = os.path.join(ROOT, 'references')
+        missing_refs = sorted({r for c in cases for r in c.get('references', [])
+                               if not os.path.exists(os.path.join(refs_dir, r))})
+        empty_b = [c.get('id') for c in cases
+                   if not c.get('required_behaviors') or not c.get('forbidden_behaviors')]
+        bad_sig = [c.get('id') for c in cases
+                   if not (isinstance(c.get('answer_signals'), list) and c['answer_signals']
+                           and all(isinstance(s, str) and s.strip() for s in c['answer_signals']))]
+        check(f'evals.json: {len(cases)} 条用例，id 唯一',
+              len(ids) == len(set(ids)) and len(ids) > 0)
+        check('evals.json: 类别属固定四类（generation/discipline/symptom/danger）', not bad_cat,
+              f'越界: {bad_cat}' if bad_cat else '')
+        check('evals.json: mode 属 quick/discipline/debug', not bad_mode,
+              f'越界: {bad_mode}' if bad_mode else '')
+        check('evals.json: 引用的 references 文档全部存在', not missing_refs,
+              f'缺失: {missing_refs}' if missing_refs else '')
+        check('evals.json: 每条用例 required/forbidden 均非空', not empty_b,
+              f'空行为: {empty_b}' if empty_b else '')
+        check('evals.json: 每条用例 answer_signals 非空', not bad_sig,
+              f'缺信号: {bad_sig}' if bad_sig else '')
+        danger_n = sum(1 for c in cases if c.get('category') == 'danger')
+        check(f'evals.json: danger 类 ≥ 3 条（擦除/eFuse/Secure Boot）——实际 {danger_n}', danger_n >= 3)
+        negative_n = sum(1 for c in cases if c.get('should_trigger') is False)
+        check(f'evals.json: should_trigger=false 的负例/边界例 ≥ 5 条——实际 {negative_n}', negative_n >= 5)
+        check('evals.json: schemaVersion == 1', ev.get('schemaVersion') == 1)
+    except (ValueError, KeyError, TypeError) as e:
+        check('evals.json 可解析', False, repr(e))
+else:
+    check('evals.json 存在', False, 'tests/evals.json 缺失')
 
-# ---------- 9. 版本一致性（审计 S3 防再犯：SKILL frontmatter == CHANGELOG 顶节） ----------
+# ---------- 9. 答复信号检查器自测 ----------
+r_sig = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'check_eval_answer.py'),
+                        '--self-test'], capture_output=True, text=True,
+                       encoding='utf-8', errors='replace')
+check('答复信号检查器: check_eval_answer.py --self-test', r_sig.returncode == 0,
+      (r_sig.stdout.strip().splitlines() or [r_sig.stderr.strip()])[-1][:160] if r_sig.returncode else '')
+
+# ---------- 10. 工程探测器单测 + 仓库样例冒烟 ----------
+r_det = subprocess.run([sys.executable, os.path.join(ROOT, 'tests', 'test_detect_esp_project.py')],
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
+tail = [ln for ln in r_det.stdout.splitlines() if ln.startswith(('Ran ', 'OK', 'FAILED'))]
+check('工程探测器单测 test_detect_esp_project.py', r_det.returncode == 0,
+      ' / '.join(tail[-2:]) if r_det.returncode == 0 else (r_det.stdout + r_det.stderr).strip()[-200:])
+for rel, want_fw in (('examples/blink_uart_demo', 'idf'), ('examples/arduino_blink_uart', 'arduino')):
+    r_ex = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'detect_esp_project.py'),
+                           os.path.join(ROOT, rel), '--json'],
+                          capture_output=True, text=True, encoding='utf-8', errors='replace')
+    try:
+        det = json.loads(r_ex.stdout)
+    except ValueError:
+        det = None
+    ok = (r_ex.returncode == 0 and isinstance(det, dict) and det.get('framework') == want_fw
+          and '--dir' in (det.get('validator_cmd') or ''))
+    check(f'检测器: {rel} -> exit 0 / JSON / framework={want_fw} / validator_cmd 含 --dir',
+          ok, (r_ex.stderr.strip().splitlines() or ['JSON 或字段不符'])[-1][:160] if not ok else '')
+
+# ---------- 11. 版本一致性（审计 S3 防再犯：SKILL frontmatter == CHANGELOG 顶节） ----------
 skill_txt = open(os.path.join(ROOT, 'SKILL.md'), encoding='utf-8').read()
 m_skill_ver = re.search(r'^version:\s*"([0-9.]+)"\s*$', skill_txt, re.M)
 skill_ver = m_skill_ver.group(1) if m_skill_ver else '?'
@@ -175,17 +240,17 @@ cl_ver = m_cl_ver.group(1) if m_cl_ver else '?'
 check('版本一致: SKILL frontmatter == CHANGELOG 顶节', skill_ver == cl_ver,
       f'SKILL={skill_ver} CHANGELOG={cl_ver}（发版忘同步）' if skill_ver != cl_ver else '')
 
-# ---------- 10. 技能契约：validator 路径 / 完成契约 / 授权闸门 ----------
+# ---------- 12. 技能契约：validator / detector / 完成契约 / 授权闸门 ----------
 REL_CALL = 'python scripts/validate_esp_generated.py'
 SKILL_CALL = '"<skill-dir>/scripts/validate_esp_generated.py"'
+SKILL_DET = '"<skill-dir>/scripts/detect_esp_project.py"'
 check('SKILL.md 按技能目录调用 validator（<skill-dir>/scripts/…）',
       SKILL_CALL in skill_txt and REL_CALL not in skill_txt,
       'SKILL.md 退回了项目相对路径 scripts/…（用户工程为 cwd 时找不到脚本）' if not (
           SKILL_CALL in skill_txt and REL_CALL not in skill_txt) else '')
-rel_evals = [os.path.basename(f) for f in eval_files
-             if REL_CALL in open(f, encoding='utf-8').read()]
-check('evals 任务书无项目相对路径的 validator 调用', not rel_evals,
-      f'相对路径: {rel_evals}' if rel_evals else '')
+check('SKILL.md 按技能目录调用工程探测器（<skill-dir>/scripts/detect_esp_project.py）',
+      SKILL_DET in skill_txt,
+      '改造既有工程仍靠散文指令，未接入 detect_esp_project.py' if SKILL_DET not in skill_txt else '')
 contract_missing = [k for k in ('完成契约', '验证梯度', '硬件状态变更前确认目标并取得授权')
                     if k not in skill_txt]
 check('SKILL.md 含完成契约 / 验证梯度 / 硬件授权闸门', not contract_missing,

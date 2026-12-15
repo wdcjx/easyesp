@@ -2,6 +2,15 @@
 
 > 状态：文档对齐沉淀（未上板实测；API 对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档；含《ESP32 软件开发避坑手册（量产级）》文档沉淀）**＋** 实战工程沉淀（BLE HID / 实时控制 / IoT 网关 / 语音 AI 助手（xiaozhi） / MAX30102 心率血氧 / 电机控制与 CAN（FOC 轮腿） / Mind+ 教育机器人（瑞龙 ESP32-E） / MicroPython 商用环境控制器（env-controller） / RS-485 Modbus RTU 主机（tiny485-mbrtu） / BLE+微信小程序外设（cw_esp32_ble_weapp） / POV 裸眼 3D 风扇屏（3-d-bare-eye-fan-screen） / ESP32-CAM 双机智能小车（stm32-car-project） / Wi-Fi NAT 中继路由（esp32s3-wifi-relay） / IoT 浇水控制器（esp32-watering） / ESP-IDF 摄像头图传（esp-idf-camera） / 力反馈旋钮（super_knob） / 多 App 模拟器掌机（retro-go on ESP32-S3） / 量产烧录分发包（ESP32-C3 无线音频收发器） / 写字机器人闭环运动平台（3-DIM-Motion-Platform-ESP32）/ LTE 短信寻呼机（EDA-Pager）/ 巴法云智能开关（esp_usb_hub）二十一份文档与坑清单 #36–81、#94–223、#227–256，源自已上板运行的源工程，转写未二次复测；另 SPI 屏驱动配方为库内五工程屏事实聚合（坑 #224–226），以太网 #257–266、USB-OTG/TinyUSB #267–278、ESP-NOW Mesh 组网（FDRS）#279–300、量产安全 #301–320、ADC/传感器文档校准 #321、NimBLE/GATT #322–335、ULP 协处理器 #336–348、经典蓝牙 A2DP #349–357、esp32-camera 驱动 #358–373、Matter/Thread #374–387、Core Dump 取证 #388–397、边缘 AI（ESP-DL）#398–407、ESP_PM + Light Sleep #408–415、esp_console #416–423 为源码精读类（未上板复测）。
 
+## v1.7.0 发布（2026-12-15）：SKILL 瘦身 + evals JSON 化 + 工程探测器
+
+| 项 | 内容 |
+|---|---|
+| SKILL.md 瘦身 | 19,852 → 12,910 字符（-35%）：工程原型表删「主要坑段」列、27 行合并 16 行；5,568 字符专项文档长清单压缩为 2 句 + index.md 路由 |
+| evals 迁移 | 16 份散文任务书 → `tests/evals.json`（19 条：10 正例 + 6 负例/边界 + 3 danger）；`check_eval_answer.py` 与 embed 逐字节同构 |
+| 工程探测器 | `detect_esp_project.py`：target/Flash/分区/OTA/组件/编码/冲突 + validator 命令；输出信封对齐 embed；13 条单测 + CI 冒烟（含空偏移顺延、截断编码两处自检修复） |
+| CI | ci_check 新增 evals.json 契约、checker 自测、检测器单测与样例冒烟、SKILL 探测器契约断言 |
+
 ## v1.6.3 发布（2026-12-14）：整合 v1.4.0 以来更新
 
 | 项 | 内容 |

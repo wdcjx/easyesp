@@ -59,5 +59,7 @@
 | `templates/sdkconfig.defaults` | sdkconfig 基线（日志级别/采样率/看门狗等约定项） |
 | `templates/main_arduino.ino` | Arduino 副轨骨架（setup/loop+FreeRTOS 任务示例） |
 | `scripts/validate_esp_generated.py` | 静态纪律检查（VIOLATION 清零才交付；含 EASYESP MANIFEST V1 引脚声明核对、legacy 驱动 API 警告、RS-485 DE 时序；厂商目录自动跳过；MicroPython 轨无静态检查，人工按 references/micropython-env-controller.md §2 纪律核对） |
+| `scripts/detect_esp_project.py` | **改造既有工程先跑**：target/Flash/分区表/OTA/组件依赖/IDF·Arduino·MicroPython 轨/编码/冲突 + validator 命令；输出信封与 embed 的 detect_mcu_project.py 共用 |
+| `scripts/check_eval_answer.py` | 评测答复机械信号检查（与 embed 同构）：`answer_signals` 子串/竖线备选、`review_signals` 人工复核、`--self-test` |
 | `examples/blink_uart_demo/` | 完整可编译 IDF 试例：点灯+日志（未上板） |
 | `tests/bad_sample*.c*` | 故意违规样本（含 BLE 反例/正例 .cpp），自测检查脚本用 |

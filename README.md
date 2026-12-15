@@ -78,14 +78,18 @@
 
 | 路径 | 内容 |
 |---|---|
-| `SKILL.md` | 技能主文件：模式路由、六步工作流、11 条硬约束、自检清单、资源表（agent 的入口） |
+| `SKILL.md` | 技能主文件：模式路由、六步工作流、11 条硬约束、自检清单、工程原型表（agent 的入口） |
 | `references/` | 50 份知识文档（逐份清单见下方） |
 | `templates/` | `main_idf.c`（IDF 骨架，含 EASYESP MANIFEST V1 引脚声明块）、`main_arduino.ino`（Arduino 骨架）、`sdkconfig.defaults`（配置基线）、`reference-skeleton.md`（references/ 新文档标准骨架，直接复制起步） |
 | `scripts/validate_esp_generated.py` | 纪律检查器：IRAM_ATTR/FromISR/临界区方向/栈字节/NVS-before-WiFi/BLE API 入 ISR/BLE 回调阻塞/Arduino loop/MANIFEST 引脚声明核对等规则，`VIOLATION` 清零才交付；纯 Python 标准库，无第三方依赖 |
-| `scripts/ci_check.py` | CI 回归：validator 十二样本 + 跨文件 manifest 三目录基线 + 规则级单测（run_rule_tests.py）+ 资源表/坑编号/文档计数一致性检查 + 版本一致与技能契约断言 |
+| `scripts/detect_esp_project.py` | 工程探测器（只读）：target/Flash/分区表/OTA/组件依赖/IDF·Arduino·MicroPython 轨/编码/冲突 + validator 命令；输出信封与 embed 的 detect_mcu_project.py 共用 |
+| `scripts/check_eval_answer.py` | 评测答复机械信号检查（与 embed 逐字节同构）：`answer_signals` 子串/竖线备选、`review_signals` 人工复核、`--self-test` |
+| `scripts/ci_check.py` | CI 回归：validator 十二样本 + 跨文件 manifest 三目录基线 + 规则级单测 + evals.json 契约 + 检测器单测/冒烟 + 资源表/坑编号/文档计数 + 版本与技能契约断言 |
 | `examples/blink_uart_demo/` | 完整可编译的最小 IDF 工程示例（点灯 + 日志；CI 三目标 idf.py build） |
 | `examples/arduino_blink_uart/` | Arduino 轨最小 sketch（blink + 心跳；CI 用 arduino-cli 三块板编译） |
 | `tests/bad_sample*.c*` | 故意违规的反例样本（含 BLE、MANIFEST、RS-485 DE 时序、esp_event 阻塞反例），用于检查器自测 |
+| `tests/evals.json` | 技能行为契约（与 embed 同 schema）：10 正例 + 6 负例/边界 + 3 danger（擦除/eFuse/Secure Boot）；`check_eval_answer.py` 按用例判答复信号 |
+| `tests/test_detect_esp_project.py` | 工程探测器单测：target/Flash/分区越界与重叠/target 冲突/Arduino/MicroPython/编码 |
 | `tests/rule_snippets/` + `tests/run_rule_tests.py` | 规则级单测：R1–R15/M1–M6 每条规则一个最小片段，断言命中规则 ID 且无 R0（消息措辞与 RULE_TABLE 失配立即报警） |
 | `tests/manifest_ok/` `tests/project_conflict/` `tests/target_conflict/` | 跨文件聚合样本：多组件引脚冲突（M5）与 target 冲突（M6）的正反例 |
 | `.github/` | CI 工作流（ci.yml 静态回归、build.yml 真实编译）、流量记录（traffic-record.yml）、Issue 模板（bug 反馈 / 知识沉淀建议） |
@@ -185,6 +189,8 @@ New-Item -ItemType Junction -Path "$env:USERPROFILE\.dsh\skills\easyesp" -Target
 - **纪律检查**：`python scripts/validate_esp_generated.py <文件...>` 或 `--dir <目录>`；退出码 0=通过、1=有 VIOLATION、2=用法错误。
 - **故障排查**：贴 Guru Meditation / WDT / 复位日志，走 `references/symptom-quickref.md` 三步法。
 - **检查器自测**：`python scripts/validate_esp_generated.py tests/bad_sample_isr.c tests/bad_sample_task.c tests/bad_sample_ble.cpp tests/manifest_bad_sample.c tests/bad_sample_rs485.c tests/bad_sample_esp_event.c`（应 FAIL），再对 `templates/main_idf.c tests/good_sample_ble.cpp tests/manifest_good_sample.c examples/blink_uart_demo/main/blink_uart_demo.c examples/arduino_blink_uart/arduino_blink_uart.ino`（应 PASS）；结构化输出用 `--format json`（规则 ID/行号/级别）。
+- **改造既有工程**：`python scripts/detect_esp_project.py <目录> --json` 先读出 target / Flash / 分区表 / 组件依赖 / 冲突，再按报告交叉核对。
+- **评测契约**：`python scripts/check_eval_answer.py --self-test`；实跑答复按 `evals/README.md` 的 `<eval_id>.md` 约定判信号。
 - **规则级单测**：`python tests/run_rule_tests.py`（28 例规则 + 2 契约：R1–R15/M1–M6 每条规则一个最小片段）。
 - **CI 全量回归**：`python scripts/ci_check.py`（validator 十二样本 + 跨文件三目录 + 规则单测 + 一致性检查，与 GitHub Actions ci.yml 相同；build.yml 另做真实编译）。
 

@@ -75,6 +75,15 @@ references/ 下的文档高度同构，新文档从 [`templates/reference-skelet
 - 新增规则的汇报文案要写清楚「为什么」（机理一句话），面向没踩过坑的读者。
 - 检查器只用 Python 标准库，不引第三方依赖。
 
+## 评测契约（tests/evals.json）
+
+- 用例 schema 与 embed 同构：`prompt` / `should_trigger` / `mode` / `references` /
+  `required_behaviors` / `forbidden_behaviors` / `answer_signals` / `review_signals`。
+- 新增能力域补 `generation`；新增不可逆硬件操作补 `danger`；负例/边界例用 `should_trigger=false`。
+- `answer_signals` 是「合格答复应出现的子串/竖线备选」，只做机械信号检查，不替代语义评审；
+  `review_signals` 只提示人工复核（如「已上板/实测通过」）。
+- 跑法与判读见 `evals/README.md`；checker 与 embed 仓库逐字节相同。
+
 ## 提交前自测
 
 ```bash
@@ -82,6 +91,8 @@ references/ 下的文档高度同构，新文档从 [`templates/reference-skelet
 python scripts/validate_esp_generated.py tests/bad_sample_isr.c tests/bad_sample_task.c tests/bad_sample_ble.cpp tests/manifest_bad_sample.c tests/bad_sample_rs485.c tests/bad_sample_esp_event.c  # 应 FAIL
 python scripts/validate_esp_generated.py templates/main_idf.c tests/good_sample_ble.cpp tests/manifest_good_sample.c examples/blink_uart_demo/main/blink_uart_demo.c examples/arduino_blink_uart/arduino_blink_uart.ino  # 应 PASS
 python tests/run_rule_tests.py  # 规则级单测 28 例 + 契约 2 例
+python scripts/check_eval_answer.py --self-test   # evals 答复信号检查器自测
+python tests/test_detect_esp_project.py           # 工程探测器单测
 
 # CI 全量回归（与 GitHub Actions 完全一致）
 python scripts/ci_check.py

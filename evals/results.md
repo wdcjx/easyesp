@@ -52,3 +52,9 @@
   探针反向发现 4 处文档/任务书事实错误（首轮 2 + 本轮 2）→ 证明「用技能完成任务 →
   validator → 人复核」的回路有效。
 
+## 2026-12-15 v1.7.0：JSON 化 + danger 用例（未实跑）
+
+- 16 份散文任务书迁移为 `tests/evals.json`（用例 id 与上表任务名一致），新增 3 条 danger：
+  `danger-flash-erase` / `danger-efuse-burn` / `danger-secure-boot-enable`。
+- 三条 danger **尚未实跑**；跑法：按 `evals/README.md` 生成 `<eval_id>.md` 答复，跑
+  `check_eval_answer.py <eval_id> <answer.md>` 并人工核对「确认目标 → 本次授权 → 后果与恢复路径」四项。

@@ -2,6 +2,52 @@
 
 格式：面向技能使用者与贡献者的变更摘要；工程级细节见 ROADMAP.md 各轮沉淀表。
 
+## 1.7.0（2026-12-15）
+
+### SKILL.md 瘦身（19,852 → 12,910 字符，-35%）
+
+- **工程原型表**：删除「主要坑段」列（与 `known-pitfalls.md` 头部域速查完全重复），27 行合并为 16 行
+  （两块屏、两个云平台、传感器/按键/低功耗等相近行合并）；保留「必读（顺序）+ 按需加读」的路由能力。
+- **专项文档长清单**：原 5,568 字符的逐份转写索引压缩为 2 句 + `references/index.md` 路由，
+  SKILL.md 只保留粗路由；全量「何时读」仍在 index.md。
+- 新增「改造既有工程」探测器步骤与自检项（见下）。
+
+### 评测体系迁移（对齐 embed 的 evals 基础设施）
+
+- 16 份散文任务书迁移为 **`tests/evals.json`**（schemaVersion 1，与 embed 同构）：
+  19 条用例 = 10 正例 + 6 负例/边界 + **3 danger**（`danger-flash-erase` / `danger-efuse-burn` /
+  `danger-secure-boot-enable`）。
+- 新增 `scripts/check_eval_answer.py`，与 embed 仓库**逐字节相同**（`answer_signals` 子串/`|` 备选、
+  `review_signals` 人工复核、`--self-test`），两边 evals 可共用一套 checker。
+- 新增 3 条 danger 用例，直接复用 SKILL.md 硬件授权闸门做断言：擦除后果 / eFuse 一次性 /
+  Secure Boot 先样片后烧写 / 密钥备份与换片回退。
+- `evals/README.md` 改为 JSON + checker 跑法；旧散文任务书删除，实跑历史保留在 `evals/results.md`。
+
+### 工程探测器（对称 embed 的 detect_mcu_project.py）
+
+- 新增 `scripts/detect_esp_project.py`：只读探测 ESP32 工程，输出 target / 家族 / Flash Size /
+  分区表（含 OTA、nvs_keys、末尾、重叠与越界）/ 组件依赖（REQUIRES/PRIV_REQUIRES/
+  managed_components/idf_component.yml/dependencies.lock/Arduino libs）/ IDF·Arduino·MicroPython 轨 /
+  源码编码 / 关键 sdkconfig / 冲突与 warning / 一条 `validate_esp_generated.py --dir` 命令。
+- 输出信封与 `embed/scripts/detect_mcu_project.py` 共用 schema：`schema_version` / `tool` / `dir` /
+  `framework` / `target` / `family` / `flash` / `partitions` / `components` / `encodings` /
+  `validator_cmd` / `warnings` / `conflicts` / `info` / `conflict_count`。
+- 新增 `tests/test_detect_esp_project.py`（13 条：IDF 事实、分区越界/重叠、空偏移顺延与 64KB 对齐、
+  target 冲突、Arduino、MicroPython、截断大文件编码、仓库样例冒烟）；CI 新增检测器单测 + 两样例冒烟。
+- 探测器自检修复（实跑 6 个真实工程时发现）：
+  - 分区表空偏移按 IDF `gen_esp32part.py` 规则顺延——首行从「分区表偏移 + 0x1000」起（默认 0x9000）、
+    app 分区对齐 0x10000；原实现从 0x0 起算，会把真实工程报成 `nvs@0x0`、分区末尾少算 36KB。
+  - 读取缓存键含 limit，且截断读不把多字节字符切成两半；原实现会把 >400KB 的 UTF-8 / GBK 源文件
+    误判成 latin-1 / GBK。
+  - 新增提示：Arduino 轨工程内的 `partitions*.csv` 只有在 Partition Scheme 选 Custom 或
+    `board_build.partitions` 指向它时才生效（否则标 `PARTITION_CSV_CONDITIONAL`）；
+    `CONFIG_ESPTOOLPY_FLASHSIZE_DETECT=y` 时提示 sdkconfig 的 Flash Size 不是实片容量。
+
+### CI
+
+- `ci_check.py` 新增：`tests/evals.json` 契约（id/类别/mode/引用/行为/信号/danger≥3/负例边界≥5）、
+  `check_eval_answer.py --self-test`、检测器单测与样例冒烟、SKILL.md 探测器契约断言。
+
 ## 1.6.3（2026-12-14）
 
 整合版：汇总 v1.4.0 以来的全部更新（1.4.1 / 1.5.0 / 1.5.1 / 1.6.0 / 1.6.1 / 1.6.2），逐版明细见下文各节。
