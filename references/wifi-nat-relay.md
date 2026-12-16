@@ -29,11 +29,11 @@ esp_err_t ret = esp_netif_napt_enable(s_ap_netif);   // IDF 5.x esp_netif API
 ```
 
 - `esp_netif_napt_enable(esp_netif_t*)` 是 IDF 5.x 的封装；老教程/上游 martin-ger 用 lwIP 裸接口 `ip_napt_enable(ip)`（以官方文档为准，两者语义相同）
-- **前提 sdkconfig**：`CONFIG_LWIP_IP4_NAPT=y`（menuconfig 路径 Component config → LWIP；漏配则 NAPT API 不可用，编译期即报 undefined）
+- **前提 sdkconfig**：`CONFIG_LWIP_IPV4_NAPT=y`（menuconfig 路径 Component config → LWIP；漏配则 NAPT API 不可用，编译期即报 undefined）
 - 本工程 sdkconfig.defaults 全量 5 行，值得整段抄：
 
 ```ini
-CONFIG_LWIP_IP4_NAPT=y                  # NAPT 转发本体
+CONFIG_LWIP_IPV4_NAPT=y                 # NAPT 转发本体
 CONFIG_ESP_WIFI_SOFTAP_SUPPORT=y        # SoftAP 支持
 CONFIG_ESP_WIFI_STA_DISCONNECTED_PM_ENABLE=y  # STA 断开时省电
 CONFIG_LWIP_IPV4=y

@@ -132,7 +132,7 @@ size_t k; tinyusb_cdcacm_read(itf, out_buf, sz, &k);    // k=实际读出
 
 **flush 陷阱（坑 #268）**：带超时的 flush 不能在 CDC 回调（callback_rx 等）里调用——TinyUSB 会推迟 endpoint 冲刷直到回调处理完，调用会阻塞到超时耗尽。回调里只该 queue 数据、置标志，flush 交给用户任务。
 
-**缓冲配置（menuconfig）**：`CONFIG_TINYUSB_CDC_RX/TX_BUFSIZE` 与 `EP_BUFSIZE`；`CFG_TUD_CDC_EP_BUFSIZE > CFG_TUD_CDC_RX_BUFSIZE` 时编译只给 #warning「接收路径不正确，仅限纯发送设备」——开大 EP 忘开 RX 会静默丢收（坑 #271）。
+**缓冲配置（menuconfig）**：`CONFIG_TINYUSB_CDC_RX_BUFSIZE`、`CONFIG_TINYUSB_CDC_TX_BUFSIZE`、`CONFIG_TINYUSB_CDC_EP_BUFSIZE`（三者默认都是 512；EP 调到 8192 吞吐最好）；`CFG_TUD_CDC_EP_BUFSIZE > CFG_TUD_CDC_RX_BUFSIZE` 时编译只给一条 #warning（接收路径不正确，仅限纯发送设备），链接照过——开大 EP 忘开 RX 会静默丢收（坑 #271）。
 
 ### 4.3 VFS 挂载（printf 走 USB 串口）
 
@@ -144,19 +144,19 @@ esp_vfs_tusb_cdc_set_tx_line_endings(ESP_LINE_ENDINGS_LF);    // 回给主机 LF
 FILE *f = fopen("/dev/usb-cdc1", "r+");
 ```
 
-行尾两端不对称是常态（主机终端 CRLF 进、LF 出）；stdout 重定向（console）在 v3 走 `tinyusb_console.h` 的 `esp_tusb_vfs_set_stdout()`（旧 `esp_tusb_init_console()` 已删，见 §9 迁移）。
+行尾两端不对称是常态（主机终端 CRLF 进、LF 出）。要把整个标准流切到 USB，用 `tinyusb_console.h` 的 `tinyusb_console_init(int cdc_intf)`：它先把 CDC 接口注册到 VFS，再用 `freopen()` 把 stdin / stdout / stderr **三个流都**指过去（不是只改 stdout）；该 CDC 接口没初始化时返回 `ESP_ERR_INVALID_STATE`。恢复用 `tinyusb_console_deinit()`，它把三个流重新指回 `/dev/uart/` 下 `CONFIG_ESP_CONSOLE_UART_NUM` 对应的串口。旧名 `esp_tusb_init_console()` / `esp_tusb_deinit_console()` 已删，见 §9 迁移。
 
 ## 5. MSC（USB 大容量存储 / 让板子变 U 盘）
 
 三层：`tinyusb_msc.c`（类驱动）+ storage 后端三选一：
 
-| 后端 | API | 说明 |
+| 后端 | 建实例的 API | 说明 |
 |---|---|---|
-| SPI Flash（分区） | tinyusb_msc_storage_init_spiflash → v3 新 API | 把 FATFS spiflash 分区当 U 盘 |
-| SDMMC 卡 | storage_sdmmc.c | 整卡或分区 |
-| 自定义 blockdev | storage_blockdev.c + msc_storage.h 接口 | 自己实现 read/write/sync |
+| SPI Flash（分区） | `tinyusb_msc_new_storage_spiflash()` | 把 FATFS spiflash 分区当 U 盘，配置里给 `wl_handle_t` |
+| SDMMC 卡 | `tinyusb_msc_new_storage_sdmmc()` | 整卡或分区，配置里给 `sdmmc_card_t *` |
+| 自定义块设备 | `tinyusb_msc_new_storage_blockdev()`（IDF ≥ 6.0.4 才编进来） | 传 `esp_blockdev_handle_t`；再往下一层的后端接口是 `include_private/msc_storage.h` 的 `storage_medium_t`：mount / unmount / read / write / get_info / close |
 
-v3 迁移重点：旧 `tinyusb_msc_storage_init_spiflash()/init_sdmmc()/deinit()` 系列已删，统一走 `tinyusb_msc_storage_mount_config_t`+新 init 流（tinyusb_msc.h 以当前版本为准）；事件字段 `mount_changed_data` 弃用（坑 #272 家族）。
+v3 迁移重点：旧 `tinyusb_msc_storage_init_spiflash()` / `tinyusb_msc_storage_init_sdmmc()` / `tinyusb_msc_storage_deinit()` 系列已删，改两步走——先 `tinyusb_msc_install_driver()` 装驱动，再按介质用上表三个 `tinyusb_msc_new_storage_*()` 建实例（配置类型 `tinyusb_msc_storage_config_t`，定义在 `tinyusb_msc.h`）；事件字段 `mount_changed_data` 弃用（坑 #272 家族）。
 
 双面访问模型：同一介质**同一时刻只能一面用**——USB 主机侧（tud_mount_cb 自动切）或本地 FATFS（umount_cb 切回）。两任务同时对读写=数据损坏；切换由栈自动做，应用要做的是**别在 DETACHED 前后立即写本地**。
 
@@ -176,11 +176,11 @@ usb_host_config_t host_config = { .intr_flags = ESP_INTR_FLAG_LEVEL1 };
 ESP_ERROR_CHECK(usb_host_install(&host_config));   // 全部 class 驱动共用一次
 ```
 
-事件处理两模式（Kconfig 编译期定）：
+事件处理（下面两项与 `usb_host_common_clients_handle_events()` 出自 esp-usb 仓库 usb_host_cdc_acm 的 README，描述的是**独立演进的主机库**；**IDF 5.3.1 内置栈的 Kconfig 里没有这两项**，头文件里也没有这个函数——内置栈是每个 client 自己调 `usb_host_client_handle_events()`，库级事件用 `usb_host_lib_handle_events()`）：
 - `CONFIG_USB_HOST_CLIENT_EVENT_HANDLING_PER_CLIENT`：每个 client 驱动自己的事件任务（耗 RAM）
-- `CONFIG_USB_HOST_CLIENT_EVENT_HANDLING_ALL_CLIENTS`：应用**一个任务**循环调 `usb_host_common_clients_handle_events()`——此时 CDC-ACM 驱动不建私任务，install/handle_events/uninstall 必须同一任务上下文调用（usb_host_cdc_acm README 明示）
+- `CONFIG_USB_HOST_CLIENT_EVENT_HANDLING_ALL_CLIENTS`：应用**一个任务**循环调 `usb_host_common_clients_handle_events()`——此时 CDC-ACM 驱动不建私任务，install/handle_events/uninstall 必须同一任务上下文调用（README 原话）
 
-IDF 6.0 起主机库不在 IDF 内置，必须组件管理器添加。
+内置栈与独立主机库已有差异：换用组件管理器版主机库前，先核对它那个版本的 Kconfig 与头文件。
 
 ### 7.2 常用 class 驱动速查
 

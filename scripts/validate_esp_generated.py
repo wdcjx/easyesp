@@ -211,7 +211,7 @@ LEGACY_CALL_RES = [
     re.compile(r"\badc[12]_config_(?:channel_atten|width)\b"),
 ]
 # 新驱动对照：i2c→driver/i2c_master.h、timer→driver/gptimer.h、rmt→driver/rmt_tx.h、
-# mcpwm→driver/mcpwm_pwm.h、pcnt 同头文件内 pcnt_new_unit、adc→esp_adc/adc_oneshot.h
+# mcpwm→driver/mcpwm_prelude.h、pcnt→driver/pulse_cnt.h（pcnt_new_unit）、adc→esp_adc/adc_oneshot.h
 
 # ---- R13: RS-485 手动 DE 方向控制时序（坑 #120 家族）----
 # DE 引脚命名启发（token 匹配，大小写不敏感）：rs485_de_pin / DE_PIN / dir_pin 等
@@ -723,7 +723,7 @@ def analyze(path, text, findings, project):
             "检测到 legacy 驱动 API：" + "、".join(names[:6])
             + (" 等" if len(names) > 6 else "")
             + "——IDF 5.2+ 新驱动已定稳（i2c→driver/i2c_master.h、timer→gptimer.h、"
-              "rmt→rmt_tx.h、mcpwm→mcpwm_pwm.h、pcnt 同头文件 pcnt_new_unit、"
+              "rmt→rmt_tx.h、mcpwm→mcpwm_prelude.h、pcnt→pulse_cnt.h、"
               "adc→esp_adc/adc_oneshot.h）：新代码一律用新 API（坑 #101，对照 "
               "references/peripheral-recipes.md / esp-idf-basics.md）")
 

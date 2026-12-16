@@ -12,7 +12,7 @@
 | GPIO ISR | `gpio_isr_handler_add()` | 真 ISR（中断向量直调） | 铁律 A |
 | timer group ISR（IDF 4.x 遗留：定义 `timer_group0_isr()` 覆盖向量） | 链接符号覆盖 | 真 ISR | 铁律 A；IDF 5.x 改用 gptimer |
 | gptimer `on_alarm` 回调 | `gptimer_register_event_callbacks()` | 中断上下文；返回 `bool`，`true`=需要 yield | 铁律 A |
-| UART ISR | `uart_isr_register()` | 真 ISR | 铁律 A |
+| UART | 没有公开的 ISR 注册接口（5.x 驱动自己装 ISR） | 事件经 `uart_event_t` 队列送到任务 | 不适用 |
 | Arduino `attachInterrupt` ISR | `attachInterrupt()` | 真 ISR | 铁律 A |
 | esp_timer 回调（默认 dispatch） | `esp_timer_create()` | esp_timer **任务**上下文（非 ISR），禁止阻塞 | 铁律 B |
 | esp_event / WiFi 事件处理器 | `esp_event_handler_register()` / `esp_event_handler_instance_register()` | 默认事件循环任务上下文 | 铁律 B |
@@ -186,7 +186,7 @@ static void worker_task(void *arg)
 | `malloc` / `free` / `heap_caps_malloc` | 堆操作非 ISR 安全 |
 | NVS / flash 写（`nvs_set_*`、`nvs_commit`、分区写） | 慢、互斥、不可重入 |
 | `vTaskDelay` / 忙等循环 | ISR 不可阻塞 |
-| 任务级 FreeRTOS API（`xQueueSend`、`vTaskNotifyGive`、`xSemaphoreGive` 等） | 必须用 `*FromISR` 版本 |
+| 任务级 FreeRTOS API（`xQueueSend`、`xTaskNotifyGive`、`xSemaphoreGive` 等） | 必须用 `*FromISR` 版本（`xTaskNotifyGive` 对应的是 `vTaskNotifyGiveFromISR`） |
 | `esp_wifi_*` 绝大多数 API | WiFi 栈非 ISR 安全 |
 | 浮点运算 | Xtensa（ESP32/S3）ISR 不保存 FPU 上下文，禁止；需要时用整数定点 |
 

@@ -150,7 +150,7 @@ LEDC 13-bit 5kHz + `ledc_set_fade_time_and_start`（50ms 渐变）——retro-go
 | 路线 | 适用 | 陷阱 |
 |---|---|---|
 | 手写 SPI（本配方 §3/§5） | 学习/极致控制/脏行等特殊管线 | 自己管字节序/DC/窗口；别重造 esp_lcd 已有的轮子 |
-| **esp_lcd 组件**（IDF 官方） | IDF 轨标准选择：`esp_lcd_panel_io_spi` + `esp_lcd_new_st7789/gc9a01/ili9341` 面板驱动 | 组件名与屏型号对应关系以 ESP Component Registry 为准；LVGL 用 esp_lvgl_port 组合 |
+| **esp_lcd 组件**（IDF 官方） | IDF 轨标准选择：`esp_lcd_new_panel_io_spi` + 面板驱动（ST7789 在 IDF 5.3 核心树内置：`esp_lcd_new_panel_st7789`；gc9a01 / ili9341 不在核心树，走托管组件 esp_lcd_gc9a01 / esp_lcd_ili9341） | 组件名与屏型号对应关系以 ESP Component Registry 为准；LVGL 用 esp_lvgl_port 组合 |
 | TFT_eSPI（Arduino 轨） | super_knob 路线 | `User_Setup.h` 必须手改且**不入库**（坑 #200：clone 后屏不亮）；用项目内 include 覆盖或 build_flags |
 | LovyanGFX（Arduino 轨） | 想要 TFT_eSPI 生态+更快 DMA | API 相近但不同库，文档以项目 README 为准 |
 

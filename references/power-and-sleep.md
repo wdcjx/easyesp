@@ -86,7 +86,7 @@ RTC_NOINIT_ATTR static uint32_t fault_mark;     // 不清零版：连上电初�
 - wake stub（进阶一句话）：esp_set_deep_sleep_wake_stub() 可在主程序之前、RTC 域仍活时先跑一段极短代码（如读个传感器再睡回去），见官方 API guide「Wake Stubs」章。
 - 注意：深睡会让 S3/C3 原生 USB-Serial-JTAG 断开，monitor 掉线属正常，唤醒重启后重连。
 
-## 7. Light sleep、Modem sleep 与 CONFIG_PM
+## 7. Light sleep、Modem sleep 与 CONFIG_PM_ENABLE
 
 | 项 | Light sleep | Modem sleep |
 |---|---|---|

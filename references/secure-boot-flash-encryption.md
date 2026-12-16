@@ -227,7 +227,7 @@ psa_destroy_key(id);                            // 只销毁 PSA 句柄
 free(key_recovery_info);                        // 结构体内存要手动回收
 ```
 
-- RSA-DS 路线：`PSA_KEY_LIFETIME_ESP_RSA_DS_VOLATILE` + `esp_rsa_ds_opaque_key_t{ds_data_ctx, key_recovery_info}`；`ds_data`（iv/c/rsa_length）用完手动 `free`。
+- RSA-DS 路线：`PSA_KEY_LIFETIME_ESP_RSA_DS_VOLATILE` + `esp_rsa_ds_opaque_key_t{ds_data_ctx, key_recovery_info}`；`ds_data`（iv/c/rsa_length）用完手动 `free`。**版本提醒**：上面的 ECDSA 代码块和这里的 RSA-DS 写法只见于 master 示例——5.3.1 的 components 树里搜不到 `esp_ecdsa_opaque_key_t`、`esp_rsa_ds_opaque_key_t`、`PSA_KEY_LIFETIME_ESP_RSA_DS_VOLATILE`；用之前按所用 IDF 版本的头文件核对。
 - RSA 位宽随目标：C5 = 3072（384B 签名）、P4 = 4096（512B），`SOC_RSA_MAX_BIT_LEN` 决定，移植固件时签名缓冲 `RSA_KEY_BYTES` 必须跟宏走。
 - NVS 恢复信息 blob 尺寸校验：`required_size != sizeof(esp_key_mgr_key_recovery_info_t)` → `ESP_ERR_INVALID_SIZE`（固件升级跨芯片会踩）。
 

@@ -27,9 +27,12 @@ CI 中由 .github/workflows/ci.yml 调用，exit 0 = 全部通过。
   12. 技能契约（validator/detector 按技能目录调用 / 完成契约 / 授权闸门）
   13. DSH 插件打包契约（package.json 的 dsh.bundle.patch / cordis.patch.yml /
       lib/index.js / package.json 版本一致）
+  14. 符号核对器 / 参考源码取回脚本的单测（不联网：git 树用本地仓库充当上游）
 
   真实编译验证（idf.py build 三目标 + arduino-cli 三板）在
   .github/workflows/build.yml——本脚本只做静态一致性回归。
+  文档符号对照固定版本源码的核对要联网，单独在 .github/workflows/ci.yml 的 symbols job：
+  python scripts/fetch_verify_refs.py --run
 """
 import glob
 import json
@@ -281,6 +284,16 @@ if os.path.exists(pkg_path):
         check('package.json 可解析', False, repr(e))
 else:
     check('package.json 存在（DSH 插件包）', False, 'package.json 缺失')
+
+# ---------- 14. 符号核对器 / 取回脚本单测（不联网） ----------
+for rel, what in (('tests/test_verify_symbols.py', '符号核对器'),
+                  ('tests/test_fetch_verify_refs.py', '参考源码取回脚本')):
+    r_ut = subprocess.run([sys.executable, os.path.join(ROOT, rel)],
+                          capture_output=True, text=True, encoding='utf-8', errors='replace')
+    out = r_ut.stdout + r_ut.stderr
+    tail = [ln for ln in out.splitlines() if ln.startswith(('Ran ', 'OK', 'FAILED'))]
+    check(f'{what}单测 {rel}', r_ut.returncode == 0,
+          ' / '.join(tail[-2:]) if r_ut.returncode == 0 else out.strip()[-200:])
 
 print()
 if failures:

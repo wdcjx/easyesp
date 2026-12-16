@@ -2,6 +2,20 @@
 
 > 状态：文档对齐沉淀（未上板实测；API 对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档；含《ESP32 软件开发避坑手册（量产级）》文档沉淀）**＋** 实战工程沉淀（BLE HID / 实时控制 / IoT 网关 / 语音 AI 助手（xiaozhi） / MAX30102 心率血氧 / 电机控制与 CAN（FOC 轮腿） / Mind+ 教育机器人（瑞龙 ESP32-E） / MicroPython 商用环境控制器（env-controller） / RS-485 Modbus RTU 主机（tiny485-mbrtu） / BLE+微信小程序外设（cw_esp32_ble_weapp） / POV 裸眼 3D 风扇屏（3-d-bare-eye-fan-screen） / ESP32-CAM 双机智能小车（stm32-car-project） / Wi-Fi NAT 中继路由（esp32s3-wifi-relay） / IoT 浇水控制器（esp32-watering） / ESP-IDF 摄像头图传（esp-idf-camera） / 力反馈旋钮（super_knob） / 多 App 模拟器掌机（retro-go on ESP32-S3） / 量产烧录分发包（ESP32-C3 无线音频收发器） / 写字机器人闭环运动平台（3-DIM-Motion-Platform-ESP32）/ LTE 短信寻呼机（EDA-Pager）/ 巴法云智能开关（esp_usb_hub）二十一份文档与坑清单 #36–81、#94–223、#227–256，源自已上板运行的源工程，转写未二次复测；另 SPI 屏驱动配方为库内五工程屏事实聚合（坑 #224–226），以太网 #257–266、USB-OTG/TinyUSB #267–278、ESP-NOW Mesh 组网（FDRS）#279–300、量产安全 #301–320、ADC/传感器文档校准 #321、NimBLE/GATT #322–335、ULP 协处理器 #336–348、经典蓝牙 A2DP #349–357、esp32-camera 驱动 #358–373、Matter/Thread #374–387、Core Dump 取证 #388–397、边缘 AI（ESP-DL）#398–407、ESP_PM + Light Sleep #408–415、esp_console #416–423 为源码精读类（未上板复测）。
 
+## v1.7.2（2026-12-16）：文档符号对照固定版本源码（未打 tag、未发 Release）
+
+借鉴 `zizhennini/nextskills` 的 `plugins/dsh-plugin-esp-dev-skill`：它用 `verify_against_idf.py` 让文档里的
+符号回头对照 IDF 源码。本实现独立编写，未复制其代码。
+
+| 项 | 内容 |
+|---|---|
+| 核对器 | `scripts/verify_symbols.py` + `verify_symbols.toml`：references/*.md 与 SKILL.md 的 API 名 / Kconfig 名 / 头文件路径对照 ESP-IDF v5.3.1（含 NimBLE、esp-mqtt 子模块）；豁免三级（skip_file / ignore / ignore_prefix）必须写理由，陈旧豁免判失败；exit 0 全通过 / 1 有未验证名 / 2 环境问题 |
+| 首轮结果 | 通过 982（626 个不同名字）/ 豁免 97 / 未验证 0；只配 ESP-IDF 树时 88 处核不上，取回托管组件仓库后全部核上 |
+| 文档修正 | 17 份 references 47 行：`CONFIG_LWIP_IPV4_NAPT`、`WIFI_PS_MAX_MODEM`、`ESP_COREDUMP_ENABLE_TO_FLASH`、`CONFIG_PM_ENABLE`、`BT_NIMBLE_NVS_PERSIST`、`BT_NIMBLE_MSYS_1_BLOCK_COUNT`、`driver/pulse_cnt.h`、`driver/mcpwm_prelude.h`、`esp_lcd_new_panel_io_spi`、`i2s_channel_init_std_mode`、NimBLE GATT 头文件行号（对照 v5.3.1 子模块）、esp_tinyusb v2→v3 的 MSC / console API 名、esp-usb 主机库与 IDF 内置栈的差异说明 |
+| 取回脚本 | `scripts/fetch_verify_refs.py`：REFS 表 10 项钉死提交号（esp-idf v5.3.1 + 2 个子模块 + 6 个托管组件仓库 + Matter SDK 单文件并校验指纹）；稀疏检出只拿头文件与 Kconfig；自己取的目录换基线 / 改检出规则自动重取，外来目录永不删；断连自动重试（取回 / 检出 / 单文件下载各重试两次，5 秒、15 秒后），连续 3 棵树都因断连失败就先停；42 条单测（不联网） |
+| CI | `ci.yml` 新增 symbols job（15 分钟超时）；`ci_check` 第 14 项跑两组单测；regression job 超时放到 10 分钟 |
+| 没做的 | TinyUSB 内核是组件管理器依赖、不在 esp-usb 仓库里，`tud_*` 弱回调保留豁免；MicroPython 轨没有对应的源码树可核 |
+
 ## v1.7.1 发布（2026-12-15）：DSH 插件市场打包
 
 | 项 | 内容 |

@@ -61,7 +61,7 @@ esp_deep_sleep_start();                              // noreturn
 | 源 | 主核侧 | ULP 侧 | 约束 |
 |---|---|---|---|
 | **TIMER** | `esp_sleep_enable_ulp_wakeup()` + `ulp_set_wakeup_period(idx, period_us)`（`ulp_common.h:45`） | `ulp_riscv_run()`；停机后定时器自动重载周期 | `period_index <= 4`（`ulp_common.c:22`）；周期按 RTC_SLOW_CLK 换算 ticks 写 `RTC_CNTL_ULP_CP_TIMER_1_REG`（`ulp_common.c:42-52`），S2/S3 默认 90kHz 源 |
-| **GPIO** | `gpio_wakeup_enable(pin, GPIO_INTR_LOW_LEVEL)` + `esp_sleep_enable_gpio_wakeup()`（`gpio_interrupt/main/ulp_riscv_gpio_intr_example_main.c:39`） | `cfg.wakeup_source = ULP_RISCV_WAKEUP_SOURCE_GPIO; ulp_riscv_config_and_run(&cfg)`（:84-88）；每轮 `ulp_riscv_gpio_wakeup_clear()`（`ulp_riscv_utils.h:112`） | **仅 RTC GPIO 0-21**（`ulp_riscv_gpio.h:42`）；主核侧设置 `ULP_CP_GPIO_WAKEUP_ENA`（`ulp_riscv.c:76-96`）；`esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ON)` 保电 |
+| **GPIO** | `gpio_wakeup_enable(pin, GPIO_INTR_LOW_LEVEL)` + `esp_sleep_enable_gpio_wakeup()`（`gpio_interrupt/main/ulp_riscv_gpio_intr_example_main.c:39`） | `cfg.wakeup_source = ULP_RISCV_WAKEUP_SOURCE_GPIO; ulp_riscv_config_and_run(&cfg)`（:84-88）；每轮 `ulp_riscv_gpio_wakeup_clear()`（`ulp_riscv_utils.h:112`） | **仅 RTC GPIO 0-21**（`ulp_riscv_gpio.h:42`）；主核侧置 `RTC_CNTL_ULP_CP_GPIO_WAKEUP_ENA`（`ulp_riscv.c:88`）；`esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ON)` 保电 |
 | **触摸** | 无专用唤醒源 | ULP 侧读 touch 数据（`ulp_riscv_touch_*.h`），判阈值后 `ulp_riscv_wakeup_main_processor()`（SW 中断，`ulp_riscv_utils.c:21-24`） | 枚举只有 TIMER/GPIO（`ulp_riscv.h:20-22`）——**没有 `ULP_RISCV_WAKEUP_SOURCE_TOUCH`**（坑 #341） |
 | **UART** | 无（不是唤醒源） | 仅 ULP 侧 bit-bang **TX**：`ulp_riscv_uart_init/putc` | 没有 RX（`ulp_riscv_uart_ulp_core.h:16-18`）；`ULP_RISCV_UART_BAUDRATE` 默认 9600 |
 
@@ -72,13 +72,13 @@ esp_deep_sleep_start();                              // noreturn
 | 类别 | 关键 API（签名见 `include/*.h`） |
 |---|---|
 | ADC | `int32_t ulp_riscv_adc_read_channel(adc_unit_t adc_n, int channel)`（`ulp_riscv_adc_ulp_core.h:29`；失败返 -1；**只支持 ADC_UNIT_1**） |
-| GPIO | `ulp_riscv_gpio_init/deinit/output_enable/output_disable/input_enable/input_disable(gpio_num_t)`；`gpio_output_level/get_level`；`gpio_pullup/pulldown(_disable)`（全部 `static inline`，直写 RTC_IO） |
+| GPIO | `ulp_riscv_gpio_init/deinit/output_enable/output_disable/input_enable/input_disable(gpio_num_t)`；`ulp_riscv_gpio_output_level/get_level`；`ulp_riscv_gpio_pullup/pulldown`、`ulp_riscv_gpio_pullup_disable`/`ulp_riscv_gpio_pulldown_disable`（全部 `static inline`，直写 RTC_IO） |
 | GPIO 内部中断 | `ulp_riscv_gpio_isr_register(gpio_num_t, ulp_riscv_gpio_int_type_t, handler, arg)` / `isr_deregister`（`ulp_riscv_gpio.h:147/156`；类型 0-5 = DISABLE/POSEDGE/NEGEDGE/ANYEDGE/LOW/HIGH） |
 | I2C（**S3**） | `ulp_riscv_i2c_master_init(cfg)`、`set_slave_addr`、`set_slave_reg_addr`、`read_from_device`、`write_to_device`（`ulp_riscv_i2c.h:97-137`；SDA 仅 GPIO1/3、SCL 仅 GPIO0/2） |
 | UART | `ulp_riscv_uart_init(&uart, &cfg)` + `ulp_riscv_uart_putc`（仅 TX） |
 | print | `ulp_riscv_print_install(putc_fn, arg)`、`print_str/print_hex/print_hex_with_number_of_digits`（无 newlib，`printf` 链接失败） |
 | touch | `ulp_riscv_touch_pad_read_raw_data/read_benchmark/filter_read_smooth/...`（`ulp_riscv_touch_ulp_core.h:25-92`；sleep_channel_* 变体） |
-| 停机/唤醒主核 | `ulp_riscv_wakeup_main_processor()`（SW 中断）；`ulp_riscv_halt()`（`noreturn`）；`ulp_riscv_timer_stop/resume`；`ulp_riscv_gpio_wakeup_clear()` |
+| 停机/唤醒主核 | `ulp_riscv_wakeup_main_processor()`（SW 中断）；`ulp_riscv_halt()`（`noreturn`）；`ulp_riscv_timer_stop()` / `ulp_riscv_timer_resume()`；`ulp_riscv_gpio_wakeup_clear()` |
 | 延时 | `ulp_riscv_delay_cycles(n)`（rdcycle 忙等）；`ULP_RISCV_CYCLES_PER_US/_PER_MS`（**没有 `delay_ns`**） |
 | 中断 | `ulp_riscv_intr_alloc(source, handler, arg)`；RTCCIO 状态由框架写 `RTC_GPIO_STATUS_W1TC_REG` 清 |
 
@@ -87,7 +87,7 @@ esp_deep_sleep_start();                              // noreturn
 ## 5. 主核侧相关 API
 
 - `esp_sleep_enable_ulp_wakeup()`（`esp_sleep.h:169`）；`esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON)`（:556，注释含 "RTC IO, sensors and ULP"）；`esp_deep_sleep_start()`（:579）；`esp_sleep_get_wakeup_cause()`（:659）→ `ESP_SLEEP_WAKEUP_ULP`（:114）。
-- ULP 运行期控制：`ulp_riscv_halt/reset/timer_stop/timer_resume`（`ulp_riscv.h:113-138`）。
+- ULP 运行期控制：`ulp_riscv_timer_stop`（`:113`）、`ulp_riscv_timer_resume`（`:121`）、`ulp_riscv_halt`（`:129`）、`ulp_riscv_reset`（`:138`），都在 `ulp_riscv.h`。
 - 主核收 ULP 中断：`ulp_riscv_isr_register(fn, arg, mask)`（:59），mask 用 `ULP_RISCV_SW_INT` / `TRAP_INT`。
 
 ## 6. 构建与配置
@@ -127,7 +127,7 @@ esp_deep_sleep_start();                              // noreturn
 
 ## 9. 版本差异（4.x → 5.x）与验证路线
 
-- ULP 侧 ADC：4.4.6 底层 `adc_ll_rtc_*`；5.3.1 同名同签名改 `adc_oneshot_ll_*`；`ulp_riscv_adc_read/_init` 在 5.x 是 `#define` 别名（`include/ulp_riscv_adc.h:18-20`）。
+- ULP 侧 ADC：4.4.6 底层 `adc_ll_rtc_*`；5.3.1 同名同签名改 `adc_oneshot_ll_*`；5.3.1 里 `ulp_riscv_adc_init` 只是 `ulp_adc_init` 的 `#define` 别名（`ulp_riscv_adc.h:20`）；**没有 `ulp_riscv_adc_read` 这个名字**，读通道用 `ulp_riscv_adc_read_channel(adc_n, channel)`（`ulp_riscv_adc_ulp_core.h:29`）。
 - 主核配置：5.x 新增 `ulp_adc_cfg_t{adc_n,channel,atten,width,ulp_mode}`（`ulp_common.h:16-22`），`.ulp_mode = ADC_ULP_MODE_RISCV` 建议显式写。
 - 示例路径：`examples/system/ulp_riscv/`（4.x）→ `examples/system/ulp/ulp_riscv/`（5.x）。
-- 验证路线：① `idf.py set-target esp32s3 build` 编过 `adc`/`gpio_interrupt` 示例；② 烧录后确认唤醒来源打印 `ESP_SLEEP_WAKEUP_ULP`（或 GPIO）；③ 万用表测深睡电流（合理量级 10-100µA，随外设）；④ 改 ULP 变量阈值验证主核侧读值更新。
+- 验证路线：① `idf.py set-target esp32s3 build` 编过 ULP-RISC-V 的 adc、gpio_interrupt 两个示例；② 烧录后确认唤醒来源打印 `ESP_SLEEP_WAKEUP_ULP`（或 GPIO）；③ 万用表测深睡电流（合理量级 10-100µA，随外设）；④ 改 ULP 变量阈值验证主核侧读值更新。

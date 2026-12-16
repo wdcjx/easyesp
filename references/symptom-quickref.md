@@ -68,7 +68,7 @@ C3（RISC-V）句式相同，如 `Guru Meditation Error: Core  0 panic'ed (Store
   - 旧版分离工具链名：`xtensa-esp32-elf-addr2line` / `xtensa-esp32s3-elf-addr2line`
   - esp32c3（RISC-V）：`riscv32-esp-elf-addr2line -pf -e build/app.elf 0x42001234`
 - 输出 `??`：地址在 ROM/未链接段或 elf 与固件不匹配。
-- 启用 CONFIG_ESP_COREDUMP 可离线分析 core dump（esp-coredump/GDB）。
+- 启用 CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH 可离线分析 core dump（esp-coredump/GDB）。
 
 ## 4. 看门狗报文逐词解读（IDF 5.x）
 
@@ -369,7 +369,7 @@ A fatal error occurred: Failed to connect to ESP32-C3: No serial data received.
 |---|---|---|
 | README 写的 Web 控制台/mDNS/串口命令全没有 | 特性清单来自上游固件、代码无实现 | 166 |
 | 仓库公开后家里 Wi-Fi 被蹭 | README 提交真实 SSID+密码 | 167 |
-| napt_enable 链接失败或客户端不通 | CONFIG_LWIP_IP4_NAPT 未开 | 168 |
+| napt_enable 链接失败或客户端不通 | `CONFIG_LWIP_IPV4_NAPT` 未开 | 168 |
 | NAPT 开了但 AP 侧流量不出 | 未 set_default_netif(STA) | 169 |
 | 上级换信道热点集体瞬断 | APSTA 射频共享信道跟随 | 170 |
 | 照抄到电池设备永不休眠 | 路由器式无限重连无配网回退 | 171 |
@@ -745,4 +745,3 @@ A fatal error occurred: Failed to connect to ESP32-C3: No serial data received.
 | 量产后门 | 421 编译开关剔除 |
 | USB-JTAG 无输入 | 422 关二级口 |
 | monitor 冲突 | 423 串口归属 |
-

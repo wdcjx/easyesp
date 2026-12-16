@@ -292,7 +292,7 @@ void ota_confirm(void) {                        // 新固件 app_main 自检通�
 要点：
 - CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y 开回滚：新固件首启为 ESP_OTA_IMG_PENDING_VERIFY，未 confirm 即复位/看门狗 → bootloader 自动回滚旧分区。
 - 下载中断/镜像校验失败时 otadata 未写，仍从旧分区启动，无需手工清理。
-- 两 app 分区各 ≥ 固件最大体积；纯 http 固件源需放开校验配置（示例工程 CONFIG_OTA_ALLOW_HTTP），自担风险。
+- 两 app 分区各 ≥ 固件最大体积；纯 http 固件源需放开校验配置（CONFIG_ESP_HTTPS_OTA_ALLOW_HTTP，组件 Kconfig 里默认关、帮助文本提示有安全风险），自担风险。
 
 ## 8. 网络内存水位
 

@@ -75,7 +75,7 @@ int uart1_rx(uint8_t *buf, size_t n, int ms) {  // 返回实收数，超时 0
 }
 ```
 
-坑：读前须装 driver；不定长帧先 `uart_get_buffered_data_len(U1,&len)` 再读；另有 `uart_read_bytes_timeout_ms`，以官方文档为准。Arduino：`Serial1.begin(115200,SERIAL_8N1,RX,TX)`，RX 在前。
+坑：读前须装 driver；不定长帧先 `uart_get_buffered_data_len(U1,&len)` 再读。Arduino：`Serial1.begin(115200,SERIAL_8N1,RX,TX)`，RX 在前。
 
 ## 4. I2C master（5.2+ 新驱动）
 

@@ -203,7 +203,7 @@ void i2c_bus_recover(gpio_num_t scl, gpio_num_t sda) {
 | 98 | 【FPV】一键起飞/降落命令偶尔丢失 | 命令为脉冲语义：遥控器先置 1 约 1 秒后自动置 0；轮询环阻塞（delay/长任务）超过脉冲窗即错过 | 控制环单圈耗时 <200ms；命令沿检测（1→0/0→1）而不是电平轮询；严禁在 forever/loop 里长 delay |
 | 99 | 【Mind+】旧案例 .mp 打开编译后新功能（无头模式/陀螺仪校正）读不到 | .mp 案例文件内嵌**当时版本**的扩展库副本（实测：综合测试.mp 内嵌 V0.0.1 旧库，V0.0.2 才补齐 bit4/bit7 分支）；升级已装扩展不回填旧案例 | 新建案例重新拖积木（引用最新库）；或解包 .mp 替换内嵌扩展目录；发版时在发布日志写明 API 变更 |
 | 100 | 【Mind+】同一编码器拖了两个不同模式积木（如单边沿读数+全周期清零），行为只按其中一个走 | 生成器 `addSetup` 按固定键去重：键名硬编码 `attachSingleEdge` 不含实际模式，后注册的 setup 行覆盖先注册的 | 同一对象只用一种模式积木；写扩展时把模式编进键名（`encoder_${pin}_${mode}`）；生成后核对 .ino 的 setup() |
-| 101 | 【电机/编码器】Arduino core 3.x 或升 IDF 5.2+ 后编译出 deprecation 警告，或新工程找不到 `mcpwm_init` | legacy 驱动（`driver/mcpwm.h` 的 `mcpwm_init/mcpwm_set_duty` 系、`driver/pcnt.h`）在 IDF 5.2+ 标记弃用，新 API 是 `driver/mcpwm_pwm.h`（mcpwm_new_timer/operator/comparator）与 `driver/pcnt_new.h` | 存量库锁版本继续用 legacy（仍可编译）；新写代码按官方迁移指南用新 API；以官方文档为准 |
+| 101 | 【电机/编码器】Arduino core 3.x 或升 IDF 5.2+ 后编译出 deprecation 警告，或新工程找不到 `mcpwm_init` | legacy 驱动（`driver/mcpwm.h` 的 `mcpwm_init/mcpwm_set_duty` 系、`driver/pcnt.h`）在 IDF 5.2+ 标记弃用，新 API 是 `driver/mcpwm_prelude.h`（mcpwm_new_timer/operator/comparator）与 `driver/pulse_cnt.h`（pcnt_new_unit/channel） | 存量库锁版本继续用 legacy（IDF 5.x 仍可编译，IDF 6.0 起移除）；新写代码按官方迁移指南用新 API；以官方文档为准 |
 
 ## MicroPython 商用工程类（102–115）
 
@@ -304,7 +304,7 @@ void i2c_bus_recover(gpio_num_t scl, gpio_num_t sda) {
 |---|---|---|---|
 | 166 | 按 README 用 `http://esp32-nat-router.local`、串口输 `help`、80 端口网页配置——全部没有 | README 特性清单与日志 transcript（console/Web/mDNS/ACL/PCAP）来自 martin-ger/esp32_nat_router 固件，仓库自身 main.c（586 行）无一行实现——文档证据链被上游污染 | 读代码定能力边界：本仓=最小 IDF5 NAT 骨架；要 Web 控制台直接用 martin-ger 上游 |
 | 167 | 公开仓库 README 里出现上级 Wi-Fi 真实 SSID+密码 | 「当前测试配置」整段提交了真实家庭网络凭证（作者自知并写了警示但没删） | 凭证走 NVS/配置文件+.gitignore；模板占位符；已泄露即改密码 |
-| 168 | `esp_netif_napt_enable` 链接报 undefined / 开了 NAPT 客户端仍不能上网 | sdkconfig 漏 `CONFIG_LWIP_IP4_NAPT=y`（NAPT 是 lwIP 可裁剪功能，默认关） | sdkconfig.defaults 固化 5 行最小集（NAPT/SOFTAP_SUPPORT/TCPIP_RECVMBOX_SIZE 等）；menuconfig 搜 NAPT 复核 |
+| 168 | `esp_netif_napt_enable` 链接报 undefined / 开了 NAPT 客户端仍不能上网 | sdkconfig 漏 `CONFIG_LWIP_IPV4_NAPT=y`（NAPT 是 lwIP 可裁剪功能，默认关） | sdkconfig.defaults 固化 5 行最小集（NAPT/SOFTAP_SUPPORT/TCPIP_RECVMBOX_SIZE 等）；menuconfig 搜 NAPT 复核 |
 | 169 | NAPT 已 enable，AP 客户端流量却不出 STA | 未先 `esp_netif_set_default_netif(s_sta_netif)`：AP 侧包没有默认出口 | 顺序铁律：set_default_netif(STA) → napt_enable(AP netif) |
 | 170 | 上级路由器换信道后热点全体客户端掉线一阵；上级是 5 GHz 时完全中继不了 | APSTA 共用射频：SoftAP 信道被驱动强制跟随 STA 信道（`ap.channel` 只是初始值；实测日志 `new:<11,2> ap:<11,2> sta:<11,2>`） | 接受物理约束：只中继 2.4 GHz 上级；信道跟随的瞬断写进预期；勿试图锁 AP 信道 |
 | 171 | 照抄路由器重连逻辑到电池设备，永不休眠 | 事件层 ≤10 次重试→清零→睡 2s→再连=无限重连（常电场景正确，无配网回退） | 电池设备：重试 N 次进深睡/配网模式；常电路由器：本写法可抄 |
@@ -567,8 +567,8 @@ S），量产一机一密；镜像内不留凭据 |
 | 331 | 手动 controller init 返回 INVALID_STATE | `nimble_port_init()` 自动拉起 controller/HCI | 不要再手动 `esp_bt_controller_init/enable`（除非用 host-only 配置） |
 | 332 | deinit 后重启状态残留/断言 | `nimble_port_deinit` 后需同步 `esp_nimble_hci_deinit` 的顺序 | 按文档顺序 deinit：停 host → hci deinit → controller deinit |
 | 333 | periodic adv 在 ESP32 上不可用 | ESP32 不支持扩展广播硬件 | 换 S3/C3/C6，或放弃周期广播 |
-| 334 | 多连接下 mbuf 耗尽 | `CONFIG_BT_NIMBLE_MSYS1_BLOCK_COUNT` 偏小 | 按连接数×包数调大 msys 块数 |
-| 335 | 绑定掉电丢失 | `NVS_PERSIST` 默认关 | Kconfig 开 `BT_NIMBLE_NVS_PERSIST=y` + 自管 bond 存储 |
+| 334 | 多连接下 mbuf 耗尽 | `CONFIG_BT_NIMBLE_MSYS_1_BLOCK_COUNT` 偏小 | 按连接数×包数调大 msys 块数 |
+| 335 | 绑定掉电丢失 | `BT_NIMBLE_NVS_PERSIST` 默认 n，bond 只存 RAM | Kconfig 开 `BT_NIMBLE_NVS_PERSIST=y` 即可：端口的 `MYNEWT_VAL_BLE_STORE_CONFIG_PERSIST` 随之置 1，bond 存取由 NimBLE 自己接管，不要手动调 `ble_store_config_init()`（无头文件声明，仅限 sysinit 调用） |
 
 ## ULP 协处理器类（336–348）
 

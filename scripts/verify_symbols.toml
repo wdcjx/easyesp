@@ -1,0 +1,117 @@
+# verify_symbols.py 的核对规则与豁免表（语法 TOML）。改完跑：
+#   python scripts/fetch_verify_refs.py --run     （或 verify_symbols.py --idf <esp-idf> --components …）
+# 每条豁免都必须写理由。豁免条目在文档里已经不再出现算「陈旧」，同样让检查失败——
+# 防止豁免表只进不出、把真问题挡在外面。
+#
+# 判定只看「这个名字在参考源码树的 .h / Kconfig 里存不存在」。基线是 ESP-IDF v5.3.1 的 components/，
+# 文档引用的托管组件仓库由 scripts/fetch_verify_refs.py 按固定提交号一并取回（清单见脚本顶部的 REFS），所以：
+#   - 在 REFS 里的仓库（NimBLE、esp-mqtt、esp32-camera、esp-usb 等）：名字直接核，不要豁免
+#   - 不在 REFS 里的托管组件、Arduino / MicroPython / 第三方库的 API → 用 ignore / ignore_prefix 豁免并写明出处
+#   - 文档写的是旧版本里才有的 API → 豁免并注明版本与替代写法
+#   - 文档里故意写错的反例 → 豁免并注明「反例」
+#   - 工程自有的函数 / 变量恰好以官方前缀开头 → 豁免并注明所属文档
+
+# ---------------------------------------------------------------------------
+# 哪些反引号标识符要去源码树核对（大小写敏感，锚定开头）。不在此列的不核对：
+# 参数名、驼峰写法的 Arduino / MicroPython API、工程自有函数等。
+# ---------------------------------------------------------------------------
+check_pattern = [
+  # IDF 公共 API 与错误码
+  "^esp_", "^ESP_",
+  # 外设驱动族：官方前缀 + 下划线。Arduino 的 ledcAttach / touchRead 这类驼峰写法不在此列
+  "^(adc|dac|gptimer|i2c|i2s|ledc|pcnt|mcpwm|rmt|timer|uart|gpio|GPIO|spi|nvs|NVS|efuse|EFUSE|httpd|mdns|rtc|RTC|heap_caps|usb|USB|ulp|ULP|touch|sdmmc|sdspi|sdio|twai|temp_sensor)_",
+  # FreeRTOS：大写字母开头的那种命名（xTaskCreate / vTaskDelay / pdMS_TO_TICKS / uxTaskGetStackHighWaterMark）
+  "^(x|v|pd|ux|ul|pc|e|config|port|tsk|errQUEUE)[A-Z]",
+  # NimBLE 主机栈（components/bt/host/nimble/nimble 是子模块，见下方 bare_header_pattern 说明）
+  "^(ble|nimble_port|nimble_host)_",
+  # 文档里习惯不带 CONFIG_ 前缀直接写的 Kconfig 名
+  "^(BT_NIMBLE|BT_CTRL|BTDM|ESP_COREDUMP|SPIRAM|FREERTOS|LWIP_HOOK)_",
+  # esp_tinyusb 组件自带的 API 与 Kconfig（espressif/esp-usb，需 --components 指到该仓库）
+  "^tinyusb_", "^TINYUSB_", "^tusb_", "^tud_", "^CFG_TUD_", "^CFG_TUH_",
+]
+
+# 不带目录的头文件（如 esp_wifi.h、sdkconfig.h）只核匹配这些正则的；
+# 带目录的（driver/uart.h、esp_adc/adc_oneshot.h）一律核对。
+bare_header_pattern = ["^esp_", "^sdkconfig"]
+
+# ---------------------------------------------------------------------------
+# 豁免。三张表，值都是理由。
+# ---------------------------------------------------------------------------
+[skip_file]
+
+[ignore]
+# 工程自有或示意用的名字（不是 IDF 选项）
+"CONFIG_ENABLE_DEBUG_CMDS" = "known-pitfalls.md 坑 421：量产固件里工程自定义的调试开关示例，不是 IDF 选项"
+"CONFIG_APP_BUILD_BOOTLOADER" = "retrogo-s3-handheld.md：Retro 固件（IDF 4.4）sdkconfig 里的选项"
+"CONFIG_BEMFA_MQTT_CLIENT_ID" = "known-pitfalls.md 坑 252：巴法云示例工程自有的 Kconfig 选项"
+"CONFIG_BOARD_TYPE_X" = "voice-assistant-xiaozhi.md：加新板步骤里的占位名"
+"CONFIG_OTA_URL" = "voice-assistant-xiaozhi.md：xiaozhi 固件 main/Kconfig.projbuild 自有选项"
+"CONFIG_USE_AUDIO_PROCESSOR" = "voice-assistant-xiaozhi.md：xiaozhi 固件 main/Kconfig.projbuild 自有选项"
+"CONFIG_SEND_WAKE_WORD_DATA" = "voice-assistant-xiaozhi.md：xiaozhi 固件 main/Kconfig.projbuild 自有选项"
+"CONFIG_XXX" = "esp-idf-basics.md：savedefconfig 示意占位"
+"CONFIG_CONSOLE_STORE_HISTORY" = "IDF 示例目录的 Kconfig.projbuild，不在 components 树"
+"CONFIG_EXAMPLE_IO_TYPE" = "IDF 示例目录的 Kconfig.projbuild，不在 components 树"
+"SPIRAM_OCT" = "micropython-env-controller.md：自编译固件的板型名 ENVCTRL_S3-SPIRAM_OCT 的一部分"
+"ESP_MATTER_PATH" = "环境变量名，不是 API"
+# 托管组件 / 第三方库的 API（不在 IDF 核心树）
+"esp_rom_tjpgd.h" = "ESP-IDF v4.4 的头文件（components/esp_rom/include/esp_rom_tjpgd.h）；pov-fan-display 基于 4.4.6"
+"esp_event_loop_init" = "pov-fan-display.md：迁移表里 IDF 3.x 的旧 API（对照列）"
+"nvs_key" = "erase_partition 的分区名（字符串），不是 API"
+"ledc_timer" = "idf-camera-driver.md：ledc_timer/channel 是「定时器/通道」的示意写法，不是 API"
+"esp_now_ack_flag" = "espnow-mesh-fdrs.md：FDRS 库内部变量"
+"esp_now_sent_flag" = "espnow-mesh-fdrs.md：FDRS 库内部变量"
+"CONFIG_IDF_INIT_VERSION" = "writerbot-motion-platform.md：构建系统写入 sdkconfig 的元信息，不是菜单选项"
+"CONFIG_IDF_TARGET" = "writerbot-motion-platform.md：构建系统写入 sdkconfig 的元信息，源码树里没有对应的 Kconfig 声明"
+"esp_tusb_init_console" = "esp_tinyusb v2 旧 API，v3 已删（见 usb-otg-tinyusb.md §9 迁移清单）"
+"esp_tusb_deinit_console" = "esp_tinyusb v2 旧 API，v3 已删（见 usb-otg-tinyusb.md §9 迁移清单）"
+"tinyusb_msc_storage_init_spiflash" = "esp_tinyusb v2 旧 API，v3 已删（见 usb-otg-tinyusb.md §9 迁移清单）"
+"tinyusb_msc_storage_init_sdmmc" = "esp_tinyusb v2 旧 API，v3 已删（见 usb-otg-tinyusb.md §9 迁移清单）"
+"tinyusb_msc_storage_deinit" = "esp_tinyusb v2 旧 API，v3 已删（见 usb-otg-tinyusb.md §9 迁移清单）"
+"tusb_cdc_acm_init" = "esp_tinyusb v2 旧 API，v3 已删（见 usb-otg-tinyusb.md §9 迁移清单）"
+"tud_descriptor_string_cb" = "TinyUSB 内核的弱回调（内核是 esp-usb 的子模块，未取）"
+"tud_suspend_cb" = "TinyUSB 内核的弱回调（内核是 esp-usb 的子模块，未取）"
+"tud_resume_cb" = "TinyUSB 内核的弱回调（内核是 esp-usb 的子模块，未取）"
+"CONFIG_TINYUSB_MODE_SLAVE" = "esp_tinyusb v2 的旧选项，v3 已删（见 usb-otg-tinyusb.md §9 迁移清单）"
+"CONFIG_TINYUSB_SUSPEND_CALLBACK" = "esp_tinyusb v2 的旧选项，v3 已删（见 usb-otg-tinyusb.md §9 迁移清单）"
+"CONFIG_TINYUSB_DESC_SERIAL_STRING" = "esp_tinyusb v2 的旧选项，v3 已删（见 usb-otg-tinyusb.md §9 迁移清单）"
+"ble_store_config_init" = "NimBLE 内部函数：v5.3.1 的 NimBLE 树里只有定义（ble_store_config.c），没有头文件声明；idf-ble-nimble.md 写明应用不要自己调"
+"esp_ecdsa_opaque_key_t" = "mbedtls 托管组件 master 分支才有，v5.3.1 没有（文档已注明）"
+"esp_rsa_ds_opaque_key_t" = "mbedtls 托管组件 master 分支才有，v5.3.1 没有（文档已注明）"
+"GPIO_PinRemapConfig" = "STM32 标准外设库的 API（对照用）"
+"GPIO_Remap_SWJ_JTAGDisable" = "STM32 标准外设库的宏（对照用）"
+"ulp_app_name" = "CMake 变量名，不是 C API"
+"ulp_main" = "ULP 示例的函数名（examples 目录，不在 components 树）"
+"ulp_embed_binary" = "CMake 函数名，不是 C API"
+"ulp_entry" = "ULP 汇编入口名（示例约定），不是 API"
+"ulp_fsm" = "说明性名字，不是 API"
+"ulp_main_entry" = "ULP 汇编入口名（示例约定），不是 API"
+"ulp_x" = "说明性占位名，不是 API"
+"usb_state_N" = "占位名，不是 API"
+# 故意写错的反例
+"adc_oneshot_new_adc_unit" = "反例：正确的是 adc_oneshot_new_unit"
+"ble_gap_conn_cfg" = "反例：正确的是 ble_gap_conn_params"
+"ble_gattc_register_for_notification" = "反例：NimBLE 里没有这个名字（它像 Bluedroid 的 esp_ble_gattc_register_for_notify）；订阅就是自己往 CCCD 写"
+"ble_gattc_subscribe" = "反例：NimBLE 里没有这个名字；订阅是用 ble_gattc_write_flat 往 CCCD（0x2902）写"
+"ble_gatts_start_svcs" = "反例：正确的是 ble_gatts_count_cfg + ble_gatts_add_svcs"
+"ulp_riscv_adc_read" = "反例：正确的是 adc_oneshot_read"
+"ULP_RISCV_WAKEUP_SOURCE_TOUCH" = "反例：正确的是 ULP_RISCV_WAKEUP_SOURCE_GPIO"
+"esp_secure_cert_mgr" = "secure-boot-flash-encryption.md：组件管理器上的包名，不是 API（同名的托管组件 API 已随取回脚本核到）"
+
+[ignore_prefix]
+# 工程自有的函数与变量（以官方前缀开头，按前缀豁免并注明文档）
+"ble_op_msg" = "xiaozhi-wifi-bridge.md：示例工程自有函数"
+"ble_send" = "xiaozhi-wifi-bridge.md：示例工程自有函数"
+"configManager" = "xiaozhi-wifi-bridge.md：示例工程自有对象"
+"configTzTime" = "xiaozhi-wifi-bridge.md：示例工程自有函数"
+"rtc_initialized" = "xiaozhi-wifi-bridge.md：示例工程自有变量"
+"spi_task" = "示例工程自有任务函数"
+"timer_group0_isr" = "示例工程自有 ISR"
+"timer_interval_sec" = "示例工程自有变量"
+# 托管组件名（不在 IDF 核心树）
+"esp_audio_codec" = "espressif/esp-adf-libs 等托管组件"
+"esp_opus_enc" = "espressif/esp-opus 托管组件"
+"esp_jpeg" = "espressif/esp-jpeg 托管组件"
+"esp_lcd_gc9a01" = "espressif/esp_lcd_gc9a01 托管组件"
+"esp_lvgl_port" = "espressif/esp_lvgl_port 托管组件"
+"esp_hosted" = "espressif/esp-hosted-mcu 托管组件"
+"esp_matter" = "espressif/esp-matter 及其子组件（_bridge/_console/_controller/_ota_provider/_rainmaker）"

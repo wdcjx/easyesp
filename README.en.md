@@ -66,6 +66,7 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 | Capability | Description |
 |---|---|
 | Static discipline checks | `validate_esp_generated.py`: 16 rule classes — IRAM_ATTR / FromISR / critical-section direction / stack bytes / NVS-before-WiFi / BLE API in ISR / task-callback blocking / Arduino loop / MANIFEST pin declarations / legacy driver APIs (pitfall #101) / RS-485 DE timing (pitfall #120) |
+| Doc symbol check | `verify_symbols.py`: every API name, Kconfig name and header path cited by the 50 domain docs and SKILL.md is checked against an ESP-IDF v5.3.1 tree pinned by commit (incl. the NimBLE / esp-mqtt submodules and the managed-component repos the docs cite); any unverified name or stale exemption fails the run, and every exemption needs a reason |
 | Real compile CI | `build.yml`: `espressif/idf:v5.3.1` container runs `idf.py build` on examples (esp32/S3/C3 targets) + arduino-cli 1.5.1 (core 3.3.12 pinned) on three boards; monthly cron catches upstream drift |
 | Supply-chain pinning | All actions in three workflows pinned to commit SHAs (arduino/setup-arduino-cli's `@v2` is a moving branch — pinned to v2.1.0); `.gitattributes` normalizes line endings; versions in `CHANGELOG.md` |
 | Pin declaration manifest | A `/* === EASYESP MANIFEST V1 === */` block (target/pins) at the top of the main file; the checker verifies declaration↔code consistency: chip pin existence / one function per pin / all used pins declared |
@@ -85,7 +86,9 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 | `scripts/validate_esp_generated.py` | Discipline checker: IRAM_ATTR/FromISR/critical-section direction/stack bytes/NVS-before-WiFi/BLE API in ISR/BLE callback blocking/Arduino loop/MANIFEST pin-declaration checks etc.; must have zero `VIOLATION`s before delivery; pure Python stdlib, no third-party deps |
 | `scripts/detect_esp_project.py` | Read-only project detector: target/flash/partition table/OTA/component deps/IDF·Arduino·MicroPython track/encoding/conflicts + validator command; output envelope shared with embed's detect_mcu_project.py |
 | `scripts/check_eval_answer.py` | Mechanical answer-signal checker (byte-identical to embed): `answer_signals` substring/alternatives, `review_signals` for human review, `--self-test` |
-| `scripts/ci_check.py` | CI regression: 12 validator samples + cross-file manifest three-dir baseline + rule unit tests + evals.json contract + detector tests/smoke + resource-table/pitfall-numbering/doc-count + version and skill-contract assertions |
+| `scripts/verify_symbols.py` | Doc symbol check: API names / Kconfig names / header paths cited by references/*.md and SKILL.md against an ESP-IDF v5.3.1 tree; scope and exemptions live in `scripts/verify_symbols.toml`; exit 0 all pass, 1 unverified names, 2 environment problem
+| `scripts/fetch_verify_refs.py` | Fetches the reference source trees the check needs, pinned by commit (sparse checkout, ~132 MB); `--run` verifies right after fetching; retries on dropped connections and stops early if 3 trees in a row can't connect |
+| `scripts/ci_check.py` | CI regression: 12 validator samples + cross-file manifest three-dir baseline + rule unit tests + evals.json contract + detector tests/smoke + resource-table/pitfall-numbering/doc-count + version and skill-contract assertions + symbol checker / fetch script unit tests |
 | `examples/blink_uart_demo/` | Complete minimal compilable IDF project (blink + logging; idf.py build on three CI targets) |
 | `examples/arduino_blink_uart/` | Arduino-track minimal sketch (blink + heartbeat; arduino-cli build on three boards) |
 | `tests/bad_sample*.c*` | Deliberately violating negative samples (BLE, MANIFEST, RS-485 DE timing, esp_event blocking), used for checker self-tests |
@@ -93,7 +96,7 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 | `tests/test_detect_esp_project.py` | Detector unit tests: target/flash/partition overflow and overlap/target conflict/Arduino/MicroPython/encoding |
 | `tests/rule_snippets/` + `tests/run_rule_tests.py` | Rule-level unit tests: one minimal snippet per R1–R15/M1–M6 rule, asserting the rule ID fires and no R0 (message wording vs RULE_TABLE mismatch alerts immediately) |
 | `tests/manifest_ok/` `tests/project_conflict/` `tests/target_conflict/` | Cross-file aggregation samples: positive/negative cases for multi-component pin conflict (M5) and target conflict (M6) |
-| `.github/` | CI workflows (ci.yml static regression, build.yml real compilation), traffic recording (traffic-record.yml), issue templates (bug report / knowledge suggestion) |
+| `.github/` | CI workflows (ci.yml static regression + doc symbol check, build.yml real compilation), traffic recording (traffic-record.yml), issue templates (bug report / knowledge suggestion) |
 | `ROADMAP.md` | Distillation progress and next-batch topics |
 | `CONTRIBUTING.md` | Contribution guide: doc conventions, validator discipline, distillation workflow |
 
@@ -195,6 +198,7 @@ Once installed, mentioning ESP32 / ESP-IDF / Arduino / WiFi / blink and similar 
 - **Eval contract**: `python scripts/check_eval_answer.py --self-test`; judge live answers with the `<eval_id>.md` convention in `evals/README.md`.
 - **Rule-level unit tests**: `python tests/run_rule_tests.py` (28 rule cases + 2 contract cases: one minimal snippet per R1–R15/M1–M6 rule).
 - **Full CI regression**: `python scripts/ci_check.py` (12 validator samples + cross-file three directories + rule unit tests + consistency checks — same as GitHub Actions ci.yml; build.yml additionally compiles for real).
+- **Doc symbol check** (needs network, ~15 min the first time): `python scripts/fetch_verify_refs.py --run` — fetches ESP-IDF v5.3.1 and the managed-component trees pinned by commit, then verifies the docs; drop `--run` to fetch only.
 
 ## Contributing
 

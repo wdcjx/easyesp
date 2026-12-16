@@ -67,7 +67,7 @@ if (strncmp(event->topic, mqtt_topics[i], event->topic_len) == 0)
 
 两个实锤问题：
 1. **主题前缀匹配**：`event->topic_len` 是收到主题的长度。收到 `usbhub1`（7 字符）时会与 `usbhub1code006` 比较前 7 字符→**误命中第 1 路**。正确写法：`event->topic_len == strlen(mqtt_topics[i]) && memcmp(event->topic, mqtt_topics[i], event->topic_len) == 0`。
-2. **空载荷=ON**：`data_len == 0` 时 `strncmp(...,0)` 恒返回 0 → 空消息把该路置 ON。任何 retained 空消息/心跳杂散都会误开关。正确写法：先判 `event->data_len == 2` 再比较，或用 `esp_mqtt_eventhandle` 的 `event->current_data_offset` 分片拼装（>1KB 载荷会分片，同坑 #142 家族）。
+2. **空载荷=ON**：`data_len == 0` 时 `strncmp(...,0)` 恒返回 0 → 空消息把该路置 ON。任何 retained 空消息/心跳杂散都会误开关。正确写法：先判 `event->data_len == 2` 再比较，或用 `esp_mqtt_event_t` 的 `current_data_offset` 分片拼装（>1KB 载荷会分片，同坑 #142 家族）。
 
 另外回调内直接 `update_usb_state()+save_usb_states()`（NVS commit 在 MQTT 事件任务里）——低频可控，但严格按本库纪律应置标志主循环落盘（对照 #238）。
 

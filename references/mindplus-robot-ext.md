@@ -66,7 +66,7 @@ void Motor_Speed(float duty) {
 }
 ```
 
-另有 `Motor_SpeedAB(dutyA, dutyB)` 原始双占空（locked-antiphase 变体可用它实现）。**迁移注记**：legacy `driver/mcpwm.h`（`mcpwm_init/mcpwm_set_duty` 系）在 IDF 5.2+ 标记 deprecated、推荐 `driver/mcpwm_pwm.h` 新 API（`mcpwm_new_timer/mcpwm_new_operator/mcpwm_operator_connect_timer/mcpwm_new_comparator`）；arduino-esp32 2.x/3.x 下 legacy 仍可编译。以官方文档为准。
+另有 `Motor_SpeedAB(dutyA, dutyB)` 原始双占空（locked-antiphase 变体可用它实现）。**迁移注记**：legacy `driver/mcpwm.h`（`mcpwm_init/mcpwm_set_duty` 系）在 IDF 5.2+ 标记 deprecated、推荐 `driver/mcpwm_prelude.h` 新 API（`mcpwm_new_timer/mcpwm_new_operator/mcpwm_operator_connect_timer/mcpwm_new_comparator`）；arduino-esp32 2.x/3.x 下 legacy 仍可编译。以官方文档为准。
 
 ## 3. 正交编码器 PCNT 硬件计数（ESP32Encoder 库）
 
@@ -89,7 +89,7 @@ encoder.setCount(0);               // 清零
 encoder.clearCount(); encoder.pauseCount(); encoder.resumeCount();
 ```
 
-实现要点（读源码得）：PCNT 计数寄存器 16 位有符号，库开 H_LIM/L_LIM 溢出中断在中断里 `pcnt_counter_clear` 软件扩展位宽；`getCount()` 在读到 PCNT 中断挂起时会二次读取规避竞态（源码注释引 IDF ref_clock 同款手法）；可选 `always_interrupt` 模式设 ±1 阈值事件做逐计数回调（`attachInterrupt`），以及 `setFilter(value)` → `pcnt_set_filter_value/pcnt_filter_enable` 硬件毛刺滤波（APB 时钟周期单位）。**迁移注记**：legacy `driver/pcnt.h` 在 IDF 5.2+ 同样有新 API（`driver/pcnt_new.h`，`pcnt_new_unit/pcnt_new_channel`），Arduino 轨仍以 legacy 为主。
+实现要点（读源码得）：PCNT 计数寄存器 16 位有符号，库开 H_LIM/L_LIM 溢出中断在中断里 `pcnt_counter_clear` 软件扩展位宽；`getCount()` 在读到 PCNT 中断挂起时会二次读取规避竞态（源码注释引 IDF ref_clock 同款手法）；可选 `always_interrupt` 模式设 ±1 阈值事件做逐计数回调（`attachInterrupt`），以及 `setFilter(value)` → `pcnt_set_filter_value/pcnt_filter_enable` 硬件毛刺滤波（APB 时钟周期单位）。**迁移注记**：legacy `driver/pcnt.h` 在 IDF 5.2+ 同样有新 API（`driver/pulse_cnt.h`，`pcnt_new_unit/pcnt_new_channel`），Arduino 轨仍以 legacy 为主。
 
 ## 4. FPV 遥控器 UART 协议（RL_FPV_MP）
 

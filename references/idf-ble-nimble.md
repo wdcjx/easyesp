@@ -138,15 +138,15 @@ Kconfig `CONFIG_BT_NIMBLE_EXT_ADV=y` 之后：`ble_gap_ext_adv_configure()` / `_
 - `ble_hs_cfg.sm_*` 语义见第 2 节。IO 能力 `sm_io_cap`（`BLE_HS_IO_NO_INPUT_OUTPUT / DISPLAY_ONLY / DISPLAY_YESNO / KEYBOARD_ONLY / KEYBOARD_DISPLAY`）；分配位 `sm_our_key_dist` / `sm_their_key_dist`：`ENC 0x01 / ID 0x02 / SIGN 0x04 / LINK 0x08`（`ble_sm.h:53-57`）。
 - **passkey 注入**：`struct ble_sm_io { uint8_t action; union { uint32_t passkey; uint8_t oob[]; } }` + `ble_sm_inject_io(conn, &io)`（`ble_sm.h:100-116`）；按 `BLE_GAP_EVENT_PASSKEY_ACTION` 的 action 分支（`bleprph/main.c:352-391`）。
 - **重复配对**：`BLE_GAP_EVENT_REPEAT_PAIRING` 时先 `ble_store_util_delete_peer(&desc.peer_id_addr)` 再返 `BLE_GAP_REPEAT_PAIRING_RETRY`（`main.c:344-349`）。
-- **绑定持久化到 NVS 需要两个条件**：`CONFIG_BT_NIMBLE_NVS_PERSIST=y`（默认 **n**，`Kconfig.in:160`）+ 启动时 `ble_store_config_init()`（`ble_store_config.c:1228`）。缺任一，重启后 bond/CCCD 丢失（坑 #334）。
+- **绑定持久化到 NVS 只有一个开关**：`CONFIG_BT_NIMBLE_NVS_PERSIST=y`（默认 **n**，`Kconfig.in:160`）。开了之后端口配置把 `MYNEWT_VAL_BLE_STORE_CONFIG_PERSIST` 置 1（`esp_nimble_cfg.h:920-925`），bond 存取的初始化由 NimBLE 自己做（`ble_store_config_init()` 在 `pkg.yml:38` 注册到 sysinit 阶段、`ble_store_config.c:1037` 定义）。**应用不要自己调 `ble_store_config_init()`**：它没有任何头文件声明，函数开头注释写明只允许 sysinit 调用（`ble_store_config.c:1039`）。开关关着时 bond 只在 RAM，重启即丢（坑 #335）。
 - 安全等级：`CONFIG_BT_NIMBLE_SM_LVL`（默认 0 = 无要求）、`SM_LEGACY`/`SM_SC`（默认都 y）。生产建议 ≥3（认证+加密）并用 `_ENC/_AUTHEN` 权限位锁特征。
 
 ## 6. GATT 客户端
 
-- 发现：`ble_gattc_disc_all_svcs(conn, cb, arg)`（`ble_gatt.h:474`）/ `disc_svc_by_uuid`（:490）/ `disc_all_chrs`（:534）/ `disc_all_dscs`（:576）。
-- 读写：`ble_gattc_read`（:593）、`ble_gattc_write`（:716）、`ble_gattc_write_flat`（:736，小数据无需自备 mbuf）。
-- 订阅通知：**没有 `ble_gattc_subscribe()`**。正确做法：`ble_gattc_register_for_notification(conn, chr_val_handle)`（`ble_gatt.h:879`，内部先发现 CCCD 再写）；等价手写 = 对 `chr_val_handle + 1` 调 `write_flat(conn, cccd, "\x01\x00", 2, ...)`；取消订阅写 `"\x00\x00"`，`ble_gattc_unregister_for_notification`（:864）。
-- MTU：`ble_gattc_exchange_mtu(conn, cb, arg)`（`ble_gatt.h:461`）。
+- 发现：`ble_gattc_disc_all_svcs(conn, cb, arg)`（`ble_gatt.h:529`）/ `disc_svc_by_uuid`（:545）/ `disc_all_chrs`（:584）/ `disc_all_dscs`（:626）。
+- 读写：`ble_gattc_read`（:643）、`ble_gattc_write`（:770）、`ble_gattc_write_flat`（:790，小数据无需自备 mbuf）。
+- 订阅通知：**没有 `ble_gattc_subscribe()`，也没有 `ble_gattc_register_for_notification()`**（后者是 Bluedroid 的 `esp_ble_gattc_register_for_notify`，两套栈别混）。NimBLE 里订阅就是自己写 **CCCD**（Client Characteristic Configuration Descriptor，UUID 0x2902）：`ble_gattc_write_flat(conn, cccd_handle, two_bytes, 2, cb, NULL)`，内容 `0x0001` = 通知、`0x0002` = 指示、`0x0000` = 取消。CCCD 句柄通常紧跟值句柄（值句柄 + 1），但规范不保证，稳妥做法是先用 `ble_gattc_disc_all_dscs()` 找出 UUID 0x2902 的描述符句柄。
+- MTU：`ble_gattc_exchange_mtu(conn, cb, arg)`（`ble_gatt.h:516`）。
 
 ## 7. Kconfig 默认值速查（`components/bt/host/nimble/Kconfig.in`）
 
@@ -163,10 +163,10 @@ Kconfig `CONFIG_BT_NIMBLE_EXT_ADV=y` 之后：`ble_gap_ext_adv_configure()` / `_
 | `BT_NIMBLE_SM_LVL` | 0 | 安全等级要求 |
 | `BT_NIMBLE_50_FEATURE_SUPPORT` | y | 依 `SOC_BLE_50_SUPPORTED` |
 | `BT_NIMBLE_EXT_ADV` | n | 开后 legacy 广播 API 全废 |
-| `BT_NIMBLE_PERIODIC_ADV` | y | 芯片受限 |
+| `BT_NIMBLE_ENABLE_PERIODIC_ADV` | y | 只在 `BT_NIMBLE_EXT_ADV` 打开后才出现（`Kconfig.in:601`）；EXT_ADV 默认 n，ESP32 不支持周期广播（坑 #333） |
 | `BT_NIMBLE_HOST_BASED_PRIVACY` | n | 仅 ESP32 |
 | `BT_NIMBLE_NVS_PERSIST` | n | 绑定持久化开关 |
-| `BT_NIMBLE_MSYS1_BLOCK_COUNT` | 12/24 | mbuf 池（随芯片） |
+| `BT_NIMBLE_MSYS_1_BLOCK_COUNT` | 12/24 | mbuf 池（随芯片） |
 | `BT_NIMBLE_HS_STOP_TIMEOUT_MS` | 2000 | 停止超时 |
 
 ## 8. 坑位索引（完整条目见 `known-pitfalls.md` #322–335）
@@ -209,7 +209,7 @@ Kconfig `CONFIG_BT_NIMBLE_EXT_ADV=y` 之后：`ble_gap_ext_adv_configure()` / `_
 2. 烧录后用 nRF Connect / LightBlue：扫描应见设备名与广播 UUID；连接后 MTU 交换应 ≥23（可请求 247）。
 3. 订阅通知特征后，设备端每 2s `ble_gatts_chr_updated()` 应收到数据。
 4. 断开重连：日志应出现 `BLE_GAP_EVENT_DISCONNECT` → 自动重广播。
-5. 绑定持久化：配对后重启，`ble_store_config_init` 日志应显示 bond 记录恢复（NVS_PERSIST=y 时）。
+5. 绑定持久化：`CONFIG_BT_NIMBLE_NVS_PERSIST=y` 时配对后重启，手机应直接重连成功、不再要求重新配对。
 6. 安全：把特征改为 `READ_AUTHEN` 后未配对读应立即失败（ATT 错误 0x08 / 0x0F）。
 
 > 与既有文档关系：`ble-hid-arduino.md`、`ble-weapp-morse-trainer.md`（Arduino 轨）与本篇（IDF 轨）互补；`modbus-rtu-485.md` 的 UART 事件驱动不与 BLE 冲突。

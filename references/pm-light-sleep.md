@@ -90,7 +90,7 @@ Wi-Fi 连接（modem sleep 默认开，beacon 间隔唤醒）
 ```
 
 - 实测参考：S3 Wi-Fi 保持连接 + 每 30s 上报 1KB，平均电流 **~2–5mA**（无 DFS/light sleep 时 ~80mA）。
-- 关键变量是 **Wi-Fi DTIM 间隔**（`wifi_ps_max_modem` 下 beacon 监听周期）：间隔越大约省电、延迟越大；订阅/指令类设备用默认 modem sleep 即可。
+- 关键变量是 **Wi-Fi DTIM 间隔**（`WIFI_PS_MAX_MODEM` 下 beacon 监听周期）：间隔越大约省电、延迟越大；订阅/指令类设备用默认 modem sleep 即可。
 - **别在 light sleep 配置下用忙等轮询**：任务一忙，tickless 永远不触发，白配。
 
 ## 6. 与 Deep Sleep 的分界（选错档位是常见设计错误）

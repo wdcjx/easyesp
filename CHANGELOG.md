@@ -2,6 +2,25 @@
 
 格式：面向技能使用者与贡献者的变更摘要；工程级细节见 ROADMAP.md 各轮沉淀表。
 
+## 1.7.2（2026-12-16）
+
+### 文档符号对照固定版本源码
+
+- 新增 `scripts/verify_symbols.py`（作用域与豁免表在 `scripts/verify_symbols.toml`）：把 references/*.md 与
+  SKILL.md 引用的 API 名、Kconfig 名、头文件路径，逐个对照固定提交号的 ESP-IDF v5.3.1 源码树（含 NimBLE /
+  esp-mqtt 两个子模块，以及文档引用的托管组件仓库：esp32-camera、esp-sr、esp-matter、esp-iot-solution、
+  esp-usb、esp_secure_cert_mgr、Matter SDK 的 Kconfig）。豁免必须逐条写理由，理由失效（文档里已不再引用）
+  同样判失败。
+- 首轮核对：通过 982 处（626 个不同名字）/ 豁免 97 处 / 未验证 0。据此修正 17 份文档 47 行写错的 API 名与
+  配置名（如 `CONFIG_LWIP_IP4_NAPT` → `CONFIG_LWIP_IPV4_NAPT`、`driver/pcnt_new.h` → `driver/pulse_cnt.h`、
+  esp_tinyusb v2 已删的 MSC / console API 名），validator 三处提示文案同步改对。
+- 新增 `scripts/fetch_verify_refs.py`：按钉死的提交号稀疏检出参考源码树（约 132 MB，慢网络约 15 分钟）；
+  脚本自己取的目录换了基线或检出规则会自动重取，外来目录永不删。连不上 GitHub（连接被重置、
+  连不上 443）时取回、检出、单文件下载各自自动重试两次（5 秒、15 秒后），连续 3 棵树都因断连失败
+  就先停，已取到的树下次不用重取。
+- CI：`ci.yml` 新增 `symbols` job（`python scripts/fetch_verify_refs.py --run`）；`ci_check` 新增两组单测
+  （符号核对器 28 条、取回脚本 42 条，均不联网）。
+
 ## 1.7.1（2026-12-15）
 
 ### DSH 插件市场打包

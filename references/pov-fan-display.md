@@ -64,7 +64,7 @@ IDF 5.3 迁移：官方 `espressif/led_strip` managed component，`led_strip_new
 
 ## 5. JPEG 显示链（esp_rom_tjpgd ROM 解码器）
 
-零依赖方案：ESP32 ROM 内置 TJpgD，`#include "esp_rom_tjpgd.h"`，3100B 起 work buffer（本工程 3500B）。文件流式输入（不整读进内存）：
+零依赖方案：ESP32 ROM 内置 TJpgD，`#include "esp_rom_tjpgd.h"`（本工程的 IDF 4.4 路径；5.x 起改为 `"esp32/rom/tjpgd.h"`），3100B 起 work buffer（本工程 3500B）。文件流式输入（不整读进内存）：
 
 ```c
 static uint32_t infunc(esp_rom_tjpgd_dec_t *d, uint8_t *buf, uint32_t len) {
@@ -88,7 +88,7 @@ static uint32_t outfunc(esp_rom_tjpgd_dec_t *d, void *bitmap, esp_rom_tjpgd_rect
 
 **视频离线预解**（关键架构决策）：PC 端 OpenCV（`程序/Python程序/opencv.ipynb`）把 mp4 逐帧 → 直角转极坐标 → 每帧 48000B，串接成大文件 `imgarrays`（≤80 帧≈3.7MB）上传到 littlefs。固件 `video_task` 每 20ms `memcpy(ledData, ledDatas+48000*i, 48000)` 逐帧喂——**把极坐标映射和亮度缩放全部移出 MCU**，ESP32 只做 memcpy，S3 + PSRAM（ledDatas 4.8MB 只能落 PSRAM）扛住 50fps。对比：JPEG 实时解码路径（§5）则把同一逻辑放在 MCU 上跑。
 
-**音频**：legacy `driver/i2s.h`，44100/16bit/mono(ONLY_LEFT)/MSB，`i2s_write(0, music_data+44, music_Size-44, ...)` 整段一次性写。+44 假定标准 WAV 头；采样率写死 44100，上传 8kHz 的 wav 会 5.5 倍快放（坑 152）。IDF 5.3 迁移：`driver/i2s_std.h`（`i2s_new_channel` + `i2s_channel_init_std` + `i2s_channel_write`）。`music_task` 只在 `is_video=1` 时播——音乐与视频模式强耦合是设计如此。
+**音频**：legacy `driver/i2s.h`，44100/16bit/mono(ONLY_LEFT)/MSB，`i2s_write(0, music_data+44, music_Size-44, ...)` 整段一次性写。+44 假定标准 WAV 头；采样率写死 44100，上传 8kHz 的 wav 会 5.5 倍快放（坑 152）。IDF 5.3 迁移：`driver/i2s_std.h`（`i2s_new_channel` + `i2s_channel_init_std_mode` + `i2s_channel_write`）。`music_task` 只在 `is_video=1` 时播——音乐与视频模式强耦合是设计如此。
 
 ## 7. 云端控制面（topic 表 + 大载荷陷阱）
 

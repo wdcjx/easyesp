@@ -65,7 +65,7 @@ void tasks_init(void)
 
 ## 4. 任务看门狗（TWDT）
 
-- 监控对象：默认 core0/core1 的 IDLE 任务（`CONFIG_ESP_TASK_WDT_WATCH_IDLE_TASK_CORE0/1`，以 sdkconfig 为准）；业务任务可 `esp_task_wdt_add(handle)` 主动登记。
+- 监控对象：默认 core0/core1 的 IDLE 任务（`CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0/CPU1`，以 sdkconfig 为准）；业务任务可 `esp_task_wdt_add(handle)` 主动登记。
 - 触发机理：任务在单核上长时间不让出 → 同核 IDLE 饿死 → TWDT 超时（`CONFIG_ESP_TASK_WDT_TIMEOUT_S` 默认 5 s）。
 - 报文样例（样例格式）：
 
@@ -121,8 +121,7 @@ void soft_timer_start(void)
 | dispatch_method | 回调上下文 | 选择 |
 |---|---|---|
 | `ESP_TIMER_TASK`（默认） | esp_timer 任务（默认优先级 22，以 sdkconfig 为准） | 绝大多数场景 |
-| `ESP_TIMER_ISR` | 直接中断上下文；回调须 `IRAM_ATTR` 且遵守铁律 A（需 Kconfig 启用 ISR dispatch） | 极短硬实时 |
-| `ESP_TIMER_NONE` | 不自动分发，由用户调 `esp_timer_dispatch()` | 特殊自定义循环 |
+| `ESP_TIMER_ISR` | 直接中断上下文；回调须 `IRAM_ATTR` 且遵守铁律 A（需开 `CONFIG_ESP_TIMER_SUPPORTS_ISR_DISPATCH_METHOD`） | 极短硬实时 |
 
 - 一次性定时：`esp_timer_start_once(handle, timeout_us)`；重复 start 会报错，先 `esp_timer_stop()`。
 - 设计模式：单一周期 esp_timer 回调维护「软定时器表」（到期时间戳数组），到期置标志/发通知，由工作任务统一消费——替代各任务自旋 `vTaskDelay` 轮询，节拍集中、无漂移。

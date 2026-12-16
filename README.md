@@ -66,6 +66,7 @@
 | 能力 | 说明 |
 |---|---|
 | 静态纪律检查 | `validate_esp_generated.py` 16 类规则：IRAM_ATTR / FromISR / 临界区方向 / 栈字节 / NVS-before-WiFi / BLE API 入 ISR / 任务回调阻塞 / Arduino loop / MANIFEST 引脚声明核对 / legacy 驱动 API（坑 #101）/ RS-485 DE 时序（坑 #120） |
+| 文档符号核对 | `verify_symbols.py`：50 份领域文档与 SKILL.md 引用的 API 名、Kconfig 名、头文件路径，逐个对照固定提交号的 ESP-IDF v5.3.1 源码树（含 NimBLE / esp-mqtt 子模块和文档引用的托管组件仓库）；有未验证名或失效豁免即失败，豁免必须逐条写理由 |
 | 真实编译 CI | `build.yml`：`espressif/idf:v5.3.1` 容器对示例做 idf.py build（esp32/S3/C3 三目标）+ arduino-cli 1.5.1（core 3.3.12 锁版本）三块板编译；月度 cron 检测上游漂移 |
 | 供应链钉版 | 三个 workflow 的 actions 全部钉 commit SHA（arduino/setup-arduino-cli 的 `@v2` 实为浮动分支，已钉 v2.1.0 提交）；`.gitattributes` 统一行尾；版本见 `CHANGELOG.md` |
 | 引脚声明清单 | 工程主文件头部 `/* === EASYESP MANIFEST V1 === */` 声明块（target/pins），检查器核对声明与代码一致：芯片引脚存在性 / 一脚一功能 / 实际用脚全入表 |
@@ -85,7 +86,9 @@
 | `scripts/validate_esp_generated.py` | 纪律检查器：IRAM_ATTR/FromISR/临界区方向/栈字节/NVS-before-WiFi/BLE API 入 ISR/BLE 回调阻塞/Arduino loop/MANIFEST 引脚声明核对等规则，`VIOLATION` 清零才交付；纯 Python 标准库，无第三方依赖 |
 | `scripts/detect_esp_project.py` | 工程探测器（只读）：target/Flash/分区表/OTA/组件依赖/IDF·Arduino·MicroPython 轨/编码/冲突 + validator 命令；输出信封与 embed 的 detect_mcu_project.py 共用 |
 | `scripts/check_eval_answer.py` | 评测答复机械信号检查（与 embed 逐字节同构）：`answer_signals` 子串/竖线备选、`review_signals` 人工复核、`--self-test` |
-| `scripts/ci_check.py` | CI 回归：validator 十二样本 + 跨文件 manifest 三目录基线 + 规则级单测 + evals.json 契约 + 检测器单测/冒烟 + 资源表/坑编号/文档计数 + 版本与技能契约断言 |
+| `scripts/verify_symbols.py` | 文档符号核对：references/*.md 与 SKILL.md 的 API 名 / Kconfig 名 / 头文件路径对照 ESP-IDF v5.3.1 源码树；作用域与豁免表在 `scripts/verify_symbols.toml`；exit 0 全通过、1 有未验证名、2 环境问题 |
+| `scripts/fetch_verify_refs.py` | 按钉死的提交号取回核对要用的参考源码树（稀疏检出，约 132 MB）；`--run` 取完直接核对；连不上 GitHub 自动重试，连续 3 棵树都连不上就先停 |
+| `scripts/ci_check.py` | CI 回归：validator 十二样本 + 跨文件 manifest 三目录基线 + 规则级单测 + evals.json 契约 + 检测器单测/冒烟 + 资源表/坑编号/文档计数 + 版本与技能契约断言 + 符号核对器 / 取回脚本单测 |
 | `examples/blink_uart_demo/` | 完整可编译的最小 IDF 工程示例（点灯 + 日志；CI 三目标 idf.py build） |
 | `examples/arduino_blink_uart/` | Arduino 轨最小 sketch（blink + 心跳；CI 用 arduino-cli 三块板编译） |
 | `tests/bad_sample*.c*` | 故意违规的反例样本（含 BLE、MANIFEST、RS-485 DE 时序、esp_event 阻塞反例），用于检查器自测 |
@@ -93,7 +96,7 @@
 | `tests/test_detect_esp_project.py` | 工程探测器单测：target/Flash/分区越界与重叠/target 冲突/Arduino/MicroPython/编码 |
 | `tests/rule_snippets/` + `tests/run_rule_tests.py` | 规则级单测：R1–R15/M1–M6 每条规则一个最小片段，断言命中规则 ID 且无 R0（消息措辞与 RULE_TABLE 失配立即报警） |
 | `tests/manifest_ok/` `tests/project_conflict/` `tests/target_conflict/` | 跨文件聚合样本：多组件引脚冲突（M5）与 target 冲突（M6）的正反例 |
-| `.github/` | CI 工作流（ci.yml 静态回归、build.yml 真实编译）、流量记录（traffic-record.yml）、Issue 模板（bug 反馈 / 知识沉淀建议） |
+| `.github/` | CI 工作流（ci.yml 静态回归 + 文档符号核对、build.yml 真实编译）、流量记录（traffic-record.yml）、Issue 模板（bug 反馈 / 知识沉淀建议） |
 | `ROADMAP.md` | 沉淀进度与下一批主题 |
 | `CONTRIBUTING.md` | 贡献指南：文档规范、validator 纪律、沉淀流程 |
 
@@ -200,6 +203,7 @@ New-Item -ItemType Junction -Path "$env:USERPROFILE\.dsh\skills\easyesp" -Target
 - **评测契约**：`python scripts/check_eval_answer.py --self-test`；实跑答复按 `evals/README.md` 的 `<eval_id>.md` 约定判信号。
 - **规则级单测**：`python tests/run_rule_tests.py`（28 例规则 + 2 契约：R1–R15/M1–M6 每条规则一个最小片段）。
 - **CI 全量回归**：`python scripts/ci_check.py`（validator 十二样本 + 跨文件三目录 + 规则单测 + 一致性检查，与 GitHub Actions ci.yml 相同；build.yml 另做真实编译）。
+- **文档符号核对**（需联网，首次约 15 分钟）：`python scripts/fetch_verify_refs.py --run`——按钉死的提交号取回 ESP-IDF v5.3.1 与托管组件源码树并核对文档；只取不核去掉 `--run`。
 
 ## 参与贡献
 
