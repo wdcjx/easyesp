@@ -17,6 +17,10 @@ CI 中由 .github/workflows/ci.yml 调用，exit 0 = 全部通过。
   3. known-pitfalls.md 坑编号连续 1..N（无重号/跳号；表格格式 `| N |`）
   4. README.md 中坑计数声明 == known-pitfalls.md 实际条数（防忘更新）
   5. README.md 知识文档计数声明 == references/ 实际 .md 数
+  5b. known-pitfalls 分节标题声明 == 节内实际行号（每节 `## 类名（a–b）` 下的
+      `| N |` 行号必须正好是 a..b）
+  5c. SKILL / README / 索引 / 迁移对照里的坑号区间上界 == known-pitfalls
+      某个分节上界（防 #322–464 这类差一）
   6. README.md 文件树覆盖 references/ 全部文档（防新增文档忘加文件树行）
   7. 规则级单测 tests/run_rule_tests.py
   8. tests/evals.json 契约（id 唯一 / 类别固定四类 / 引用文档存在 /
@@ -150,6 +154,40 @@ declared_refs = set(int(n) for n in re.findall(r'(\d+)\s*份知识文档', readm
 check(f'README 知识文档计数声明 == 实际 {ref_count} 份',
       declared_refs == {ref_count},
       f'声明值 {sorted(declared_refs)} != 实际 {ref_count}' if declared_refs != {ref_count} else '')
+
+# ---------- 5b. known-pitfalls 分节声明 == 节内实际行号 ----------
+# 每节标题 `## 类名（a–b）` 与节内 `| N |` 行号必须逐一对上，防新增坑漏分节
+head_re = re.compile(r'^#{2,3}\s+.*?（(\d+)(?:[–-](\d+))?')
+kp_lines = kp.splitlines()
+sec_heads = []
+for _i, _ln in enumerate(kp_lines):
+    if _ln.startswith('#'):
+        _m = head_re.match(_ln)
+        if _m:
+            sec_heads.append((_i, int(_m.group(1)), int(_m.group(2) or _m.group(1))))
+sec_ends = {b for _, _, b in sec_heads}
+bad_sec = []
+for _k, (_i, _a, _b) in enumerate(sec_heads):
+    _j = sec_heads[_k + 1][0] if _k + 1 < len(sec_heads) else len(kp_lines)
+    got = [int(x) for x in re.findall(r'^\| (\d+) \|', '\n'.join(kp_lines[_i:_j]), re.M)]
+    if got != list(range(_a, _b + 1)):
+        bad_sec.append(f'L{_i + 1} 声明 {_a}–{_b} 实得 {len(got)} 条'
+                       + (f'（{got[0]}..{got[-1]}）' if got else '（空）'))
+check(f'known-pitfalls 分节标题声明 == 节内实际行号（{len(sec_heads)} 节）',
+      not bad_sec, '; '.join(bad_sec))
+
+# ---------- 5c. 文档里的坑号区间上界 == 某个分节上界（防差一）----------
+rng_docs = ['SKILL.md', 'README.md', 'README.en.md',
+            os.path.join('references', 'index.md'),
+            os.path.join('references', 'idf-migration-v6.md')]
+bad_rng = []
+for _rel in rng_docs:
+    _text = open(os.path.join(ROOT, _rel), encoding='utf-8').read()
+    for _m in re.finditer(r'#(\d+)([–-])(\d+)', _text):
+        if int(_m.group(3)) not in sec_ends:
+            bad_rng.append(f'{_rel}: {_m.group(0)}')
+check('坑号区间上界 == known-pitfalls 分节上界', not bad_rng,
+      '未对上分节上界: ' + ', '.join(bad_rng) if bad_rng else '')
 
 # ---------- 6. README 文件树覆盖 references 全部文档 ----------
 readme_md_names = set(re.findall(r'([a-z0-9][a-z0-9-]*\.md)', readme))

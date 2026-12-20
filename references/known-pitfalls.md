@@ -623,6 +623,10 @@ S），量产一机一密；镜像内不留凭据 |
 | 372 | GC0308/GC2145 设 JPEG 无效 | `support_jpeg=false`，`set_quality` 是 dummy | 只能 RGB565/YUV422/GRAYSCALE |
 | 373 | 重复归还 fb / 归还后再读 buf 画面花 | `fb_return` 后槽位重新开 DMA 覆写 | 归还即弃指针，读数据必须在 `fb_return` 前完成 |
 
+## Matter/Thread 类（374–387）
+
+| # | 症状 | 根因 | 修法 |
+|---|---|---|---|
 | 374 | Matter 设备配网"成功"但重启后失忆 | `nvs_flash_init` 在 `esp_matter::start` 之后才调 | 必须先 init NVS（含 erase 重试），再建 node |
 | 375 | esp-matter 编译报 connectedhomeip 组件冲突 | main 分支配 IDF 5.3（该组合要求 IDF 6.0.2） | 按分支对应 IDF：v1.4 线 ↔ 5.3.x |
 | 376 | `ESP_MATTER_PATH` 未设置，build 找不到 chip 组件 | 环境变量缺失 | `export ESP_MATTER_PATH=<esp-matter 根>`，并 source export.sh |
@@ -637,6 +641,11 @@ S），量产一机一密；镜像内不留凭据 |
 | 385 | 配网成功瞬间崩溃（栈溢出） | `CHIP_TASK_STACK_SIZE`/`THREAD_TASK_STACK_SIZE` 太小 | 官方值：chip 10K、thread 8K、主任务 7.2K |
 | 386 | 控制器发现不了设备 | mDNS/DNS-SD 被裁剪 | `USE_MINIMAL_MDNS=n` + `ENABLE_EXTENDED_DISCOVERY=y` |
 | 387 | 被移除 fabric 后设备不可再配 | 未处理 `kFabricRemoved` | fabric 数归零时重开 commissioning window |
+
+## Core Dump 取证类（388–397）
+
+| # | 症状 | 根因 | 修法 |
+|---|---|---|---|
 | 388 | 设备重启后完全无 core 可看 | `ESP_COREDUMP_ENABLE_TO_FLASH` 默认 None | 量产前显式开 Flash 模式 |
 | 389 | `esp_core_dump_init` 报 "No core dump partition" | 分区表缺 `data,coredump` | 加 128–256KB 分区 |
 | 390 | 崩溃写 core 时直接 assert 二次崩溃 | 分区 64KB 装不下多任务栈 | 按任务数×8KB 估算扩容 |
@@ -647,6 +656,11 @@ S），量产一机一密；镜像内不留凭据 |
 | 395 | 第二次崩溃覆盖了第一现场 | 默认覆盖写 | `ESP_COREDUMP_FLASH_NO_OVERWRITE=y` |
 | 396 | 开了 CAPTURE_DRAM 后写 core 卡死 | 全内存快照体积巨大 | 只抓栈；需要全内存时确认分区足够 |
 | 397 | UART 模式 core 被日志截断 | base64 段与日志混流 | 用起止标记解析，或专口输出 |
+
+## ESP-DL 边缘 AI 类（398–407）
+
+| # | 症状 | 根因 | 修法 |
+|---|---|---|---|
 | 398 | C3 上跑 YOLO 直接 OOM | 无 PSRAM/算力不足 | S3/P4 + 8MB PSRAM 起步 |
 | 399 | 量化脚本报算子不支持就放弃 | 未先查 `operator_support_state.md` | 换算子或改模型结构后再量化 |
 | 400 | 实机精度暴跌，板上"模型不准" | 校准集与部署分布偏差大 | 校准集覆盖光照/角度/背景 |
@@ -657,6 +671,11 @@ S），量产一机一密；镜像内不留凭据 |
 | 405 | 模型放 flash rodata 后内存仍爆 | 未开 `CONFIG_SPIRAM_RODATA` | 开 SPIRAM_RODATA 或改分区加载 |
 | 406 | 固件塞不进 flash | 模型文件过大 | 独立模型分区/外挂存储，按需加载 |
 | 407 | float 模型跑得极慢 | S3 无 FPU 加速 | 必须量化（w8a8 起步） |
+
+## ESP_PM / Light Sleep 类（408–415）
+
+| # | 症状 | 根因 | 修法 |
+|---|---|---|---|
 | 408 | `esp_pm_configure` 返回 NOT_SUPPORTED | `CONFIG_PM_ENABLE` 未开 | menuconfig 打开 PM |
 | 409 | configure 返回 INVALID_ARG | `min_freq_mhz` 不在芯片档位 | 用 40/80/160/240（S3）合法档 |
 | 410 | 电流降不下来 | 电源锁泄漏（acquire 未 release） | `esp_pm_dump_locks` 排查；异常路径配对释放 |
@@ -665,6 +684,11 @@ S），量产一机一密；镜像内不留凭据 |
 | 413 | light sleep 丢串口日志/命令 | 睡前进 UART FIFO 未发完 | `uart_wait_tx_idle_polling` |
 | 414 | I2C 事务偶尔超时/错乱 | 事务跨进 light sleep 被截断 | 事务前置 `ESP_PM_NO_LIGHT_SLEEP` 锁 |
 | 415 | Matter 设备配 light sleep 后失联 | 用了 Deep Sleep 语义/断连 | Matter 只能用 light sleep 档 |
+
+## esp_console REPL 类（416–423）
+
+| # | 症状 | 根因 | 修法 |
+|---|---|---|---|
 | 416 | 命令行输入乱码/丢字符 | 开了二级串口 console | `CONFIG_ESP_CONSOLE_SECONDARY_NONE` |
 | 417 | UART 打印与命令互相打断 | 两个驱动抢同一 UART | 只用 REPL；日志另口或过滤 |
 | 418 | 命令执行段错误 | argtable 表缺 `arg_end` | 参数表末项 `arg_end(n)` |
