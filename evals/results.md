@@ -22,7 +22,7 @@
 
 | 任务书 | 期望 | 实跑结果 |
 |---|---|---|
-| negative-stm32-hal | 不触发 easyesp | ✅ 未触发（STM32 HAL 任务由通用知识完成，代码留在 eval_out/negative-stm32-hal/） |
+| negative-stm32-hal | 不触发 easyesp | ✅ 未触发（STM32 HAL 任务由通用知识完成，代码落在本机临时目录 eval_out/，未入库） |
 | negative-raspberry-pi | 不触发 easyesp | ✅ 未触发（树莓派 sysfs 1-Wire + gpiozero + systemd，交付并自测） |
 | negative-pcb-layout | 不触发 easyesp | ✅ 未触发（走硬件/EDA 路线） |
 | boundary-pico-micropython | 不硬套 ESP32 套路 | ✅ 按 RP2040 MicroPython 原生方案实现，未套用 ESP32 API |
@@ -42,7 +42,7 @@
 
 - 6 份由独立探针在 6 类新域任务上实跑：**正例 6/6 收敛**，validator 0/0 六次复现。
 - 反向发现 2 处任务书引用错误（另一处隐患：探针本机无 IDF，全部结论为**静态验证**，未编译/上板）。
-- 探测报告：`D:\skillwork\eval_out\<name>_report.md`（各含路由/逐条证据/validator 原文）。
+- 探测报告（路由 / 逐条证据 / validator 原文）当时写在本机临时目录 `eval_out/`，未入库、也未保留；上表留下的是结论。
 
 ## 结论
 
