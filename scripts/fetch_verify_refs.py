@@ -10,11 +10,18 @@
   python scripts/fetch_verify_refs.py                      # 取到系统临时目录下的 easyesp-refs/
   python scripts/fetch_verify_refs.py --dest D:/refs       # 取到指定目录
   python scripts/fetch_verify_refs.py --only esp32-camera  # 只取指定的树（名字见 REFS 表）
-  python scripts/fetch_verify_refs.py --run                # 取完直接跑 scripts/verify_symbols.py
+  python scripts/fetch_verify_refs.py --run                # 取完直接跑 scripts/verify_symbols.py，再复核检查器的 R16 表
   python scripts/fetch_verify_refs.py --force              # 不是本脚本取的旧目录，确认不要后删了重取
 
 esp-idf 的 NimBLE、esp-mqtt 头文件不在主仓库里，在它的两个子模块里：REFS 表给它们单独钉了提交号
 （就是 esp-idf 那一版登记的值），取 esp-idf 时会一起取，放在 esp-idf 目录里面的原位置。
+
+esp-idf 取两棵：v5.3.1 是判定基线（verify_symbols 的 --idf）；v6.1.1 是补核树（--idf-also），
+给 6.x 迁移对照文档用——基线里核不上、在这棵树里能核上的名字算通过。
+
+R16 自检：validate_esp_generated.py 的 R16 表给旧名标了「6.x 已删除 / 已弃用」。--run 核完文档符号后，
+拿 v6.1.1 这棵树复核这张表——标已删除的在头文件和 Kconfig 里要真的找不到，标已弃用的要真的带
+deprecated 属性。对不上时按源码树改 R16 表，别改测试。
 
 已有目录怎么处理：
   提交号 == 钉死的提交号，且工作区干净 → 跳过，不联网。
@@ -23,7 +30,8 @@ esp-idf 的 NimBLE、esp-mqtt 头文件不在主仓库里，在它的两个子�
   不是本脚本取的目录 → 报错退出（exit 2），加 --force 才删；而且只删「是 git 仓库、
   origin 指向同一个仓库、没有本地改动和多余文件」的目录。你的改动和其它文件不会被删。
 
-退出码：取回有问题 2；--run 时就是 verify_symbols.py 的退出码（0 全通过 / 1 有未验证名 / 2 环境问题）。
+退出码：取回有问题 2；--run 时就是 verify_symbols.py 的退出码（0 全通过 / 1 有未验证名 / 2 环境问题），
+之后 R16 自检不过也算 1（--json 时不跑自检，输出保持纯 JSON）。
 
 连不上 GitHub（连接被重置、连不上 443 这类瞬时断连）：取回、检出、单文件下载各自自动重试，
 两次之间等 RETRY_DELAYS 里写的秒数；连续 DOWN_STREAK 棵树都因断连失败就先停下来，
@@ -78,7 +86,8 @@ class Ref:
     name: str             # 标识（--only 用）
     url: str              # 仓库地址
     sha: str              # 钉死的提交号（40 位）
-    role: str             # "idf" → verify_symbols --idf；"components" → --components；
+    role: str             # "idf" → verify_symbols --idf（判定基线）；"idf-also" → --idf-also（补核树）；
+                          # "components" → --components；
                           # "submodule" → 在 idf 目录里面，随 idf 一起索引，不单独传
     patterns: tuple = ()  # git 树：非 cone 稀疏检出规则；空 = 整树检出
     tag: str = ""         # git 树：顺带取这个 tag，让 git describe 报出版本号
@@ -96,7 +105,7 @@ class Ref:
 REFS = [
     Ref("esp-idf", "https://github.com/espressif/esp-idf.git",
         "c8fc5f643b7a7b0d3b182d3df610844e3dc9bd74", "idf",
-        patterns=("/components/**/*.h", "/components/**/Kconfig*", "/sdkconfig.rename"),
+        patterns=("/components/**/*.h", "/components/**/Kconfig*", "/Kconfig", "/sdkconfig.rename"),
         tag="v5.3.1", timeout=900,
         note="ESP-IDF v5.3.1，判定基线，与 build.yml 的编译镜像同版本"),
     # esp-idf 的 NimBLE 和 esp-mqtt 不在主仓库里，是两个子模块；提交号就是 esp-idf 那一版登记的值
@@ -106,6 +115,13 @@ REFS = [
     Ref("esp-mqtt", "https://github.com/espressif/esp-mqtt.git",
         "aa6f889fb4f6f743b3a550aa587713aabbdca1fc", "submodule", sub="esp-idf/components/mqtt/esp-mqtt",
         note="esp-idf v5.3.1 的子模块 components/mqtt/esp-mqtt"),
+    # 6.x 迁移对照文档（idf-migration-v6.md 等）同时引用两版的名字：基线里核不上的，在这棵树里
+    # 能核上也算通过。与 build.yml 的 idf-v6 编译镜像同版本
+    Ref("esp-idf-v6", "https://github.com/espressif/esp-idf.git",
+        "051e4c4eb20346e043cdd47bc388fde75ff8af63", "idf-also",
+        patterns=("/components/**/*.h", "/components/**/Kconfig*", "/Kconfig", "/sdkconfig.rename"),
+        tag="v6.1.1", timeout=900,
+        note="ESP-IDF v6.1.1 补核树，与 build.yml 的 idf-v6 编译镜像同版本"),
     Ref("esp32-camera", "https://github.com/espressif/esp32-camera.git",
         "823cf9d4056e47a926a095d9f7a3a250a9ee99cd", "components", patterns=("*.h", "Kconfig*"),
         note="摄像头驱动 esp_camera_*、CONFIG_CAMERA_*、CONFIG_SCCB_*：idf-camera-driver.md 等引用"),
@@ -487,7 +503,7 @@ def build_argv(refs, dest):
     for r in refs:
         if r.role == "submodule":
             continue      # 在 esp-idf 目录里面，随它一起索引
-        argv += ["--idf" if r.role == "idf" else "--components", ref_path(r, dest)]
+        argv += [{"idf": "--idf", "idf-also": "--idf-also"}.get(r.role, "--components"), ref_path(r, dest)]
     return argv
 
 
@@ -496,6 +512,28 @@ def verify_command(refs, dest):
     for a in build_argv(refs, dest):
         parts.append('"%s"' % a if " " in a else a)
     return " ".join(parts)
+
+
+R16_TEST = os.path.join(os.path.dirname(HERE), "tests", "test_r16_against_tree.py")
+
+
+def run_r16_selfcheck(argv):
+    """用 verify_symbols 参数里 --idf-also 那棵 6.x 树复核检查器的 R16 表（见文件头的「R16 自检」）。
+    没有这棵树、或测试文件不在时不跑，返回 0；跑了就是 0 / 1。"""
+    v6 = [argv[i + 1] for i, a in enumerate(argv) if a == "--idf-also"]
+    if not v6 or not os.path.isfile(R16_TEST):
+        return 0
+    print("\n== 检查器 R16 表对照 6.x 源码树自检 ==")
+    # 子进程的输出接过来再打印：Windows 上管道默认不是 UTF-8，显式让子进程按 UTF-8 写
+    r = subprocess.run([sys.executable, R16_TEST, "--idf", v6[0]], capture_output=True,
+                       text=True, encoding="utf-8", errors="replace",
+                       env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+    sys.stdout.write(r.stdout)
+    sys.stderr.write(r.stderr)
+    rc = r.returncode
+    if rc:
+        print("R16 表和 6.x 源码树对不上：按源码树改 scripts/validate_esp_generated.py 的 R16 表，别改测试")
+    return 1 if rc else 0
 
 
 def main(argv=None):
@@ -550,7 +588,11 @@ def main(argv=None):
     if args.run:
         sys.path.insert(0, HERE)
         import verify_symbols
-        return verify_symbols.main(build_argv(refs, args.dest) + (["--json"] if args.json else []))
+        argv = build_argv(refs, args.dest)
+        rc = verify_symbols.main(argv + (["--json"] if args.json else []))
+        if args.json:
+            return rc          # JSON 输出里不夹自检的文字
+        return max(rc, run_r16_selfcheck(argv))
     return 0
 
 

@@ -2,6 +2,8 @@ name: Build
 
 # 真实编译验证（静态 ci_check.py 之外：模板与示例必须过编译器）
 # - idf job:    espressif/idf:v5.3.1 容器，examples/blink_uart_demo 三目标全编
+# - idf-v6 job: espressif/idf:v6.1.1 容器，同一示例四目标全编（基线三芯片 + 非基线的 ESP32-C6）
+#   同一 job 先把检查器 R16 表（6.x 已删除 / 已弃用的旧名）对照容器内的完整源码树自检
 # - arduino job: arduino-cli 1.5.1 + esp32 core 3.3.12（双锁版本），三块板全编
 # - 版本一律锁死（反例教训：XRobot PkgKit 的 CI 用浮动 tag + 不锁依赖，
 #   月度 cron 跑出漂移，与其"版本一致性"目标相悖）
@@ -13,11 +15,15 @@ on:
     paths:
       - 'examples/**'
       - 'templates/**'
+      - 'tests/**'
+      - 'scripts/validate_esp_generated.py'
       - '.github/workflows/build.yml'
   pull_request:
     paths:
       - 'examples/**'
       - 'templates/**'
+      - 'tests/**'
+      - 'scripts/validate_esp_generated.py'
       - '.github/workflows/build.yml'
   workflow_dispatch: {}
   schedule:
@@ -46,6 +52,34 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Build blink_uart_demo
+        shell: bash
+        run: |
+          . $IDF_PATH/export.sh
+          cd examples/blink_uart_demo
+          idf.py set-target ${{ matrix.target }}
+          idf.py build
+
+  idf-v6:
+    name: idf.py build on v6.1.1 (${{ matrix.target }})
+    if: github.repository == 'wdcjx/easyesp'
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v6.1.1
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [esp32, esp32s3, esp32c3, esp32c6]
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # R16 表逐条对照完整源码树：删除项必须 0 命中，弃用项必须带 deprecated 属性或头文件级 #warning
+      - name: R16 table vs full source tree (esp32 only, one run is enough)
+        if: matrix.target == 'esp32'
+        shell: bash
+        run: python3 tests/test_r16_against_tree.py --idf "$IDF_PATH"
+
+      - name: Build blink_uart_demo on v6.1.1
         shell: bash
         run: |
           . $IDF_PATH/export.sh

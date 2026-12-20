@@ -9,8 +9,8 @@ name: CI
 # - 符号核对器、参考源码取回脚本的单测（不联网：git 树用本地仓库充当上游）
 # 本地复现：python scripts/ci_check.py
 #
-# symbols job：按钉死的提交号从 GitHub 取参考源码树（esp-idf v5.3.1 与各组件仓库的头文件、
-# Kconfig），核对文档里的 API 名 / Kconfig 名 / 头文件路径是否真实存在。
+# symbols job：按钉死的提交号从 GitHub 取参考源码树（esp-idf v5.3.1、v6.1.1 与各组件仓库的头文件、
+# Kconfig），核对文档里的 API 名 / Kconfig 名 / 头文件路径是否真实存在，再用 v6.1.1 树复核检查器的 R16 表。
 # 需要访问 github.com，不需要 secrets。本地复现：python scripts/fetch_verify_refs.py --run
 
 on:

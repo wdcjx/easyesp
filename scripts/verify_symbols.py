@@ -9,24 +9,36 @@ sdkconfig.defaults 里那一行静默不生效；五万行文档靠人眼核对�
 
 用法（需要 Python 3.11+）：
   python scripts/verify_symbols.py --idf <esp-idf 路径>
+  python scripts/verify_symbols.py --idf <5.3.1 树> --idf-also <6.1.1 树>   # 补核树，见下
   python scripts/verify_symbols.py --idf <5.3.1 树> --idf <6.1 树>     # 追加树只报「已移除」，不影响判定
   python scripts/verify_symbols.py --idf <esp-idf> --components <托管组件仓库根目录>   # --components 可重复
   可选：--json（机器可读）/ --all-symbols（审计：连不匹配 check_pattern 的标识符也核对并列出）
 
 参考源码树用 scripts/fetch_verify_refs.py 准备：按钉死的提交号取，结果可复现；
 默认落在系统临时目录的 easyesp-refs/ 下。
-  python scripts/fetch_verify_refs.py --run     # 取 ESP-IDF v5.3.1 + 文档引用的托管组件仓库，取完直接核对
+  python scripts/fetch_verify_refs.py --run     # 取 ESP-IDF v5.3.1、v6.1.1 + 托管组件仓库，取完直接核对并复核 R16 表
   python scripts/fetch_verify_refs.py           # 只取不核；核对命令会打印出来
 只需 ESP-IDF 时自己稀疏检出也行（头文件 + Kconfig 共约 77 MB；全量检出也行，只多花几秒）：
   git clone --depth 1 --filter=blob:none --sparse --branch v5.3.1 \\
       https://github.com/espressif/esp-idf.git esp-idf-headers
   git -C esp-idf-headers sparse-checkout set --no-cone \\
-      '/components/**/*.h' '/components/**/Kconfig*' '/sdkconfig.rename'
+      '/components/**/*.h' '/components/**/Kconfig*' '/Kconfig' '/sdkconfig.rename'
+
+补核树（--idf-also，可重复）：基线里核不上、在补核树里能核上的名字算通过，逐个列在「补核」清单里。
+为什么要有：6.x 迁移对照文档（idf-migration-v6.md）和坑清单的 6.x 条目同时引用两版的名字，
+新名字在 v5.3.1 的树里本来就不存在，只认一棵树就只能逐条豁免，等于没核。
+补核树只管这一件事：豁免是否多余、是否陈旧，「已移除」对照，都仍只看 --idf 的树；
+基线 sdkconfig.rename 里写着「已改名」的旧名字，补核树里有也不算通过。
 
 核对什么（作用域与豁免写在 scripts/verify_symbols.toml）：
   - 代码围栏外的反引号片段：Kconfig 名、头文件路径、匹配 check_pattern 的标识符
+    （components/ 开头的完整头文件路径按精确位置核：目录写错要能查出来）
   - 代码围栏内：只核 Kconfig 名与 #include 的头文件（sdkconfig / include 片段照抄即生效）
   - 散文里不加反引号的 Kconfig 名也核
+  - 仓库根目录 Kconfig 里的名字也核：芯片选择（IDF_TARGET_ESP32）和编译器选项（COMPILER_*）
+    定义在根目录的 Kconfig 里，不在 components/ 下
+  - 组件目录名也算核到（REQUIRES / idf_component_register 里写的组件名，如 esp_driver_gpio）：
+    IDF 树取 components/ 的一级目录，托管组件仓库取 <组件名>/include/… 的第一段
   - 反引号里长得像文件名或路径的片段不当符号核：xxx.c / xxx.py、带目录的文件路径、
     main/ 开头的头文件路径（那是应用工程自己的代码）
   - 豁免三级且都必须写理由：整份跳过 skip_file / 精确名 ignore / 命名空间 ignore_prefix
@@ -97,13 +109,17 @@ def read_bytes(path):
 
 
 def build_index(roots):
-    """roots: [(根目录, 是否读 sdkconfig.rename)] → 符号集 / Kconfig 名集 / 头文件相对路径集。"""
+    """roots: [(根目录, 是否读 sdkconfig.rename)] → 符号集 / Kconfig 名集 / 头文件相对路径集 / 组件目录名集。"""
     t0 = time.perf_counter()
     syms, cfgs, hdrs, rename = set(), set(), set(), {}
+    dirs = set()      # 组件目录名：REQUIRES / idf_component_register 里写的组件名同样要核
     comp = set()      # --components 那些树贡献的名字；「豁免是否多余」只看 IDF 树，不看它们
     nfiles = 0
     for root, is_idf in roots:
         base = root.rstrip("/\\")
+        if is_idf:
+            # IDF 树：components/ 的一级目录就是组件名
+            dirs.update(d.encode() for d in os.listdir(base) if os.path.isdir(os.path.join(base, d)))
         for dp, _dns, fns in os.walk(root):
             for fn in fns:
                 p = os.path.join(dp, fn)
@@ -119,6 +135,10 @@ def build_index(roots):
                     if not is_idf:
                         comp.add(rel)
                         comp.update(found)
+                        parts = rel.split("/")
+                        if len(parts) > 2 and parts[1] == "include":    # <组件名>/include/…/x.h
+                            dirs.add(parts[0].encode())     # 与符号一样存字节
+                            comp.add(parts[0].encode())
                 elif fn.startswith("Kconfig") and os.path.isfile(p):
                     data = read_bytes(p)
                     if data is None:
@@ -129,13 +149,18 @@ def build_index(roots):
                     if not is_idf:
                         comp.update(found)
         if is_idf:
+            # 芯片选择（IDF_TARGET_ESP32）和编译器选项（COMPILER_*）定义在仓库根目录的 Kconfig 里，
+            # 不在 components/ 下；没取到这一个文件时只是这些名字核不上，不算树不完整
+            data = read_bytes(os.path.join(os.path.dirname(base), "Kconfig"))
+            if data:
+                cfgs.update(m.group(1) for m in KCONFIG_NAME_B.finditer(data))
             # sdkconfig.rename 在仓库根目录，components/ 的上一级
             data = read_bytes(os.path.join(os.path.dirname(base), "sdkconfig.rename"))
             if data:
                 for m in RENAME_B.finditer(data):
                     rename[m.group(1)] = m.group(2)
-    return {"symbols": syms, "configs": cfgs, "headers": hdrs, "rename": rename, "comp": comp,
-            "nfiles": nfiles, "seconds": round(time.perf_counter() - t0, 2)}
+    return {"symbols": syms, "configs": cfgs, "headers": hdrs, "dirs": dirs, "rename": rename,
+            "comp": comp, "nfiles": nfiles, "seconds": round(time.perf_counter() - t0, 2)}
 
 
 def idf_version(path):
@@ -332,6 +357,10 @@ def check(tok, kind, idx, is_shorthand, head=None):
             return "bad", "sdkconfig.rename 里有映射 → " + new.decode()
         return "bad", ""
     if kind == "header":
+        # 索引里的路径相对 components/ 存。文档里写完整仓库路径（components/ 开头）的按精确位置核，
+        # 不走下面的后缀规则：目录写错（esp_driver / driver）要能查出来
+        if tok.startswith("components/") and tok[11:] in idx["headers"]:
+            return "ok", ""
         if tok in idx["headers"] or any(h.endswith("/" + tok) for h in idx["headers"]):
             return "ok", ""
         return "bad", ""
@@ -339,6 +368,8 @@ def check(tok, kind, idx, is_shorthand, head=None):
     # （BT_NIMBLE_MAX_CONNECTIONS、FREERTOS_HZ；索引里的 Kconfig 名本来就不带前缀）
     if b in idx["symbols"] or (b.startswith(b"CONFIG_") and b[7:] in idx["configs"]) \
             or b in idx["configs"]:
+        return "ok", ""
+    if b in idx["dirs"]:          # 组件目录名（REQUIRES 里写的组件名）
         return "ok", ""
     if is_shorthand(tok, head):
         return "short", ""
@@ -376,8 +407,22 @@ def run(args):
     idx = base["idx"]
     is_shorthand = make_shorthand_lookup(idx["symbols"])
     # 只含 IDF 树的索引：豁免的名字要是在这里就能核上，说明豁免已经多余
-    core = {k: idx[k] - idx["comp"] for k in ("symbols", "configs", "headers")}
+    core = {k: idx[k] - idx["comp"] for k in ("symbols", "configs", "headers", "dirs")}
     core["rename"] = idx["rename"]
+    # 补核树：基线里核不上、这里能核上的名字算通过（6.x 迁移对照文档同时引用两版的名字）。
+    # 不进 trees：豁免是否多余 / 陈旧、「已移除」对照，都仍只看 --idf 的树
+    also = []
+    for path in getattr(args, "idf_also", None) or []:
+        if not os.path.isdir(os.path.join(path, "components")):
+            rep["errors"].append("%s 下没有 components/，不是 ESP-IDF 源码树" % path)
+            continue
+        idx2 = build_index([(os.path.join(path, "components"), True)])
+        if len(idx2["headers"]) < MIN_HEADERS:
+            rep["errors"].append("%s 只有 %d 个头文件，树没取全（少于 %d）"
+                                 % (path, len(idx2["headers"]), MIN_HEADERS))
+            continue
+        also.append({"path": path, "version": idf_version(path), "idx": idx2,
+                     "short": make_shorthand_lookup(idx2["symbols"]), "hits": {}})
 
     skip = cfg["skip_file"]
     files = sorted(glob.glob(os.path.join(args.root, "references", "*.md")))
@@ -393,7 +438,7 @@ def run(args):
 
     findings, shorts, ignored, audit, audit_ok, redundant = [], [], {}, [], {}, []
     used_exact, used_prefix, verified = set(), set(), {}
-    n_ok = 0
+    n_ok = n_also = 0
 
     def exempted(tok, pre, reason):
         """记一次豁免；名字现在其实能核上就记进 redundant（不致命，只提示）。"""
@@ -432,11 +477,22 @@ def run(args):
                 exempted(tok, pre, cfg["ignore_prefix"][pre])
                 continue
             state, hint = check(tok, kind, idx, is_shorthand, head)
-            if state == "ok":
+            hit = None
+            if state == "bad" and not hint:   # 基线里没有：再到补核树里找一遍。
+                #                            # sdkconfig.rename 里有映射的不找：那是旧名字，补核树说了不算
+                for t in also:
+                    state, hint = check(tok, kind, t["idx"], t["short"], head)
+                    if state != "bad":
+                        hit = t
+                        break
+            if state == "ok" and hit is None:
                 n_ok += 1
                 verified.setdefault(tok, (kind, rel, no))
             elif state == "short":
                 shorts.append({"file": rel, "line": no, "kind": kind, "token": tok})
+            elif state == "ok":
+                n_also += 1
+                hit["hits"].setdefault(tok, [kind, rel, no, 0])[3] += 1
             else:
                 findings.append({"file": rel, "line": no, "kind": kind, "token": tok, "hint": hint})
 
@@ -454,23 +510,32 @@ def run(args):
     rep.update({
         "baseline": {"path": base["path"], "version": base["version"],
                      "symbols": len(idx["symbols"]), "configs": len(idx["configs"]),
-                     "headers": len(idx["headers"]), "seconds": idx["seconds"]},
+                     "headers": len(idx["headers"]), "components": len(core["dirs"]),
+                     "seconds": idx["seconds"]},
         "scope": {"files": [s for s in scope if s not in skipped], "skipped": skipped},
         "findings": findings, "shorthand": shorts, "ignored": ignored, "stale": stale,
         "redundant": redundant,
         "removed": removed, "audit": audit, "audit_ok": audit_ok,
+        "also": [{"version": t["version"], "path": t["path"],
+                  "count": sum(h[3] for h in t["hits"].values()),
+                  "tokens": [{"token": k, "kind": h[0], "file": h[1], "line": h[2], "count": h[3]}
+                             for k, h in sorted(t["hits"].items())]}
+                 for t in also if t["hits"]],
         "stats": {"ok": n_ok, "distinct": len(verified), "unverified": len(findings),
-                  "shorthand": len(shorts), "ignored": sum(ignored.values()),
+                  "shorthand": len(shorts), "also_ok": n_also,
+                  "also_distinct": sum(len(t["hits"]) for t in also),
+                  "ignored": sum(ignored.values()),
                   "redundant": len(redundant)},
     })
-    return rep, 1 if (findings or stale) else 0
+    # 追加的树取坏了同样是环境问题：不能因为没拿它核就悄悄通过
+    return rep, 2 if rep["errors"] else (1 if (findings or stale) else 0)
 
 
 def print_report(rep):
     b = rep["baseline"]
     print("基线: %s  %s" % (b["version"], b["path"]))
-    print("      %d 符号 · %d Kconfig · %d 头文件（索引 %.1f s）"
-          % (b["symbols"], b["configs"], b["headers"], b["seconds"]))
+    print("      %d 符号 · %d Kconfig · %d 头文件 · %d 组件目录（索引 %.1f s）"
+          % (b["symbols"], b["configs"], b["headers"], b["components"], b["seconds"]))
     print("作用域: %d 份文档" % len(rep["scope"]["files"]))
     for rel, reason in sorted(rep["scope"]["skipped"].items()):
         print("  跳过 %s（%s）" % (rel, reason))
@@ -479,6 +544,12 @@ def print_report(rep):
                                        "  " + f["hint"] if f["hint"] else ""))
     for s in rep["shorthand"]:
         print("[简写]   %s:%d  %s  %s" % (s["file"], s["line"], KIND_CN[s["kind"]], s["token"]))
+    for t in rep["also"]:
+        print("补核 %s（%s）：基线里没有、这棵树里有的名字 %d 个（%d 处）"
+              % (t["version"], t["path"], len(t["tokens"]), t["count"]))
+        for g in t["tokens"]:
+            print("  %s  %s  %s:%d%s" % (g["token"], KIND_CN[g["kind"]], g["file"], g["line"],
+                                       "（×%d）" % g["count"] if g["count"] > 1 else ""))
     for t in rep["removed"]:
         print("对照 %s（%s）：基线里有、这棵树已无 %d 个" % (t["version"], t["path"], len(t["tokens"])))
         for g in t["tokens"]:
@@ -494,9 +565,9 @@ def print_report(rep):
     s = rep.get("stats")
     if s:
         extra = "  / 多余豁免 %d" % s["redundant"] if s["redundant"] else ""
-        print("结果: 通过 %d（%d 个不同名字）/ 未验证 %d / 简写 %d / 豁免 %d / 陈旧 %d%s  → %s"
-              % (s["ok"], s["distinct"], s["unverified"], s["shorthand"], s["ignored"],
-                 len(rep["stale"]), extra,
+        print("结果: 通过 %d（%d 个不同名字）/ 未验证 %d / 简写 %d / 补核 %d / 豁免 %d / 陈旧 %d%s  → %s"
+              % (s["ok"], s["distinct"], s["unverified"], s["shorthand"], s["also_ok"], s["ignored"],
+                  len(rep["stale"]), extra,
                  "FAIL" if (rep["findings"] or rep["stale"]) else "PASS"))
 
 
@@ -504,6 +575,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="文档引用的符号名 / Kconfig 名 / 头文件路径逐个对照 ESP-IDF 源码树")
     ap.add_argument("--idf", action="append", default=[], metavar="PATH",
                     help="ESP-IDF 源码树；可重复。第一份是判定基线，后面的只报「已移除」")
+    ap.add_argument("--idf-also", action="append", default=[], metavar="PATH",
+                    help="补核树（如 v6.1.1）；可重复。基线里核不上、在这里能核上的名字算通过，单独列出")
     ap.add_argument("--components", action="append", default=[], metavar="DIR",
                     help="基线之外再索引的组件根目录（如 managed_components/）；可重复")
     ap.add_argument("--config", default=DEFAULT_CONFIG, help="作用域与豁免表（默认 scripts/verify_symbols.toml）")

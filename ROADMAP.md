@@ -2,6 +2,23 @@
 
 > 状态：文档对齐沉淀（未上板实测；API 对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档；含《ESP32 软件开发避坑手册（量产级）》文档沉淀）**＋** 实战工程沉淀（BLE HID / 实时控制 / IoT 网关 / 语音 AI 助手（xiaozhi） / MAX30102 心率血氧 / 电机控制与 CAN（FOC 轮腿） / Mind+ 教育机器人（瑞龙 ESP32-E） / MicroPython 商用环境控制器（env-controller） / RS-485 Modbus RTU 主机（tiny485-mbrtu） / BLE+微信小程序外设（cw_esp32_ble_weapp） / POV 裸眼 3D 风扇屏（3-d-bare-eye-fan-screen） / ESP32-CAM 双机智能小车（stm32-car-project） / Wi-Fi NAT 中继路由（esp32s3-wifi-relay） / IoT 浇水控制器（esp32-watering） / ESP-IDF 摄像头图传（esp-idf-camera） / 力反馈旋钮（super_knob） / 多 App 模拟器掌机（retro-go on ESP32-S3） / 量产烧录分发包（ESP32-C3 无线音频收发器） / 写字机器人闭环运动平台（3-DIM-Motion-Platform-ESP32）/ LTE 短信寻呼机（EDA-Pager）/ 巴法云智能开关（esp_usb_hub）二十一份文档与坑清单 #36–81、#94–223、#227–256，源自已上板运行的源工程，转写未二次复测；另 SPI 屏驱动配方为库内五工程屏事实聚合（坑 #224–226），以太网 #257–266、USB-OTG/TinyUSB #267–278、ESP-NOW Mesh 组网（FDRS）#279–300、量产安全 #301–320、ADC/传感器文档校准 #321、NimBLE/GATT #322–335、ULP 协处理器 #336–348、经典蓝牙 A2DP #349–357、esp32-camera 驱动 #358–373、Matter/Thread #374–387、Core Dump 取证 #388–397、边缘 AI（ESP-DL）#398–407、ESP_PM + Light Sleep #408–415、esp_console #416–423 为源码精读类（未上板复测）。
 
+## v1.8.0（2026-12-20）：ESP-IDF 6.x 迁移对照 + 新芯片边界（未打 tag、未发 Release）
+
+起因：技能基线是 v5.3.1，但 6.x 已是主流目标之一；坑清单里没有任何一条告诉 agent「升到 6.x 哪些写法会挂」。
+
+| 项 | 内容 |
+|---|---|
+| 迁移对照 | `references/idf-migration-v6.md`：依据 v6.1.1 源码树 `docs/en/migration-guides` 的 5.4 / 5.5 / 6.0 / 6.1 共 32 份 rst 转写；逐域「旧 → 新」表 + 默认值变化 + 迁移顺序；标「已核」的条目对照 v6.1.1 头文件与 Kconfig |
+| 新芯片边界 | `references/chip-boundary-new-chips.md`：能力矩阵取自 v5.3.1 与 v6.1.1 的 `components/soc/<目标>/include/soc/soc_caps.h`，目标归属取自两版 `tools/idf_py_actions/constants.py`；基线仍是 ESP32 / S3 / C3，其余芯片按「可生成 + 降级声明」处理 |
+| 检查器 | R16 + `--idf-version`（默认 5.3 口径不报；主版本 ≥ 6 时加查）：已删除 30 条报 VIOLATION、已弃用 5 条报 WARNING；`detect_esp_project.py` 输出 `idf_init_version`（只认 sdkconfig 的 `CONFIG_IDF_INIT_VERSION`）并据此拼 validator 命令 |
+| 自检 | `tests/test_r16_against_tree.py --idf <源码树>`：删除项必须在头文件里 0 命中、include 路径不存在、CONFIG_ 名无定义；弃用项必须带 deprecated 属性，或改法里的 CONFIG_ 宏对应头文件级 `#if !宏` + `#warning`。CI 里两处都跑：`build.yml` 的 idf-v6 job 对容器里的完整源码树（只在示例、测试、检查器有改动时触发），`fetch_verify_refs.py --run` 对钉死提交号的 v6.1.1 稀疏树（每次推送都跑） |
+| CI | `build.yml` 新增 idf-v6 job：`espressif/idf:v6.1.1` 容器，esp32 目标先跑 R16 树自检，再四目标编译 `blink_uart_demo`；触发路径加 `tests/**` 与 `scripts/validate_esp_generated.py` |
+| 坑位 | #424–465（42 条）：构建 / FreeRTOS / libc / 日志 / 睡眠 / legacy 驱动 / 存储 / 配网 / 安全 / 网络 / 无线 / 外移组件 / 默认值 / 补丁线行为 |
+| 教训 | ① R16 表初稿有 3 条是错的，人工对照没发现，树自检第一次跑就抓出来：legacy TWAI「已删除」实为弃用、`esp_sleep_enable_ext1_wakeup` 没有弃用属性、`twai_driver_delete` 从来不存在——**「已删除 / 已弃用」这类可机器判定的事实必须对源码树跑，不能凭印象或指南标题**。② 「6.0 起默认警告即错误」有例外：v6.1.1 默认带 `-Wno-error=deprecated-declarations` 等 5 项（`tools/cmake/build.cmake:178-188`），弃用告警不中断编译。③ 文档状态行里「22 份 rst」「`esp_sleep.h:355/406/425` 带 deprecated」「CAN FD 仅 C5、P4、S31」都是没复核就写下的，实际是 32 份、只有 `:465-466` 的旧函数带、P4 应为 H4。④ 迁移对照初稿里 9 个 API 名写错（esp_ds_ctx_t 应为 `esp_ds_context_t`、esp_timer_start() 不存在、ESP_COLOR_FOURCC_RGB565 实为 `ESP_COLOR_FOURCC_RGB16` 等），接入补核树后的第一次全量核对才抓出来；其中 2 处是 6.0 迁移指南原文不准：组件名 esp_usb_cdc_romconsole 少一个下划线、esp_core_dump_partition_and_size_get() 两版公开头文件里都没有——**转写指南也要回到头文件核对** |
+| 符号核对 | `verify_symbols.py --idf-also`：v6.1.1 作补核树，基线核不上、这棵树核上算通过并单列「补核」清单（接入时 1481 处通过 / 123 处补核 / 115 处豁免）；新纳入核对的对象有三类——仓库根目录 Kconfig（芯片选择、编译器选项）、组件目录名（`REQUIRES` 里写的）、`components/` 开头的完整头文件路径（按精确位置核）；删 3 条多余豁免，加 13 条写明出处的豁免 |
+| 取源码的坑 | MSYS 下 `git sparse-checkout set '/components/**'` 被路径转换改写成 `C:/Program Files/Git/components/**`，工作区缺 2495 个文件且 `reapply` 无效；经 GitHub promisor 远端补取被 `Connection was reset` 打断。改用 release zip：`dl.espressif.cn/github_assets/espressif/esp-idf/releases/download/v6.1.1/esp-idf-v6.1.1.zip` 20 秒下完（GitHub release CDN 约 6KB/s），本机没有 unzip，用 Python `zipfile` 只抽头文件与 Kconfig |
+| 没做的 | 修法代码未逐条编译、未上板（只有示例由 CI 在 v6.1.1 下编译）；BLE / LCD / Matter / 各芯片 migration-guide 与 esp-idf-kconfig v3 语法未转写；补核树只核「名字在源码树里存在」，6.x 的参数签名、Kconfig 的依赖与取值范围没有核 |
+
 ## v1.7.2（2026-12-16）：文档符号对照固定版本源码（未打 tag、未发 Release）
 
 借鉴 `zizhennini/nextskills` 的 `plugins/dsh-plugin-esp-dev-skill`：它用 `verify_against_idf.py` 让文档里的

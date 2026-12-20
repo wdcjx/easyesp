@@ -43,6 +43,8 @@ CASES = {  # 规则 ID -> (片段, 期望 result, [期望命中规则]（缺省=
     "M2B": (["rule_snippets/m2b_bitmask.c"],                  "FAIL", ["M2"]),    # 1ULL<<40 位掩码
     "R9B": (["rule_snippets/r9b_stack_macro.c"],              "FAIL", ["R9"]),    # 栈深宏 #define 100
     "M4B": (["rule_snippets/v5_macro_pin.c"],                 "PASS", ["M4"]),    # 引脚宏/analogRead 未声明
+    # ---- R16（ESP-IDF 6.x 口径）：第 4 个元素 = 追加的命令行参数 ----
+    "R16": (["rule_snippets/r16_idf6_removed.c"], "FAIL", ["R16"], ["--idf-version", "6.1"]),
 }
 
 
@@ -52,7 +54,8 @@ def main():
         files, expect = case[0], case[1]
         want_rules = case[2] if len(case) > 2 else [rid]
         paths = [os.path.join(HERE, f) for f in files]
-        r = subprocess.run([sys.executable, VAL, "--format", "json"] + paths,
+        extra = case[3] if len(case) > 3 else []
+        r = subprocess.run([sys.executable, VAL, "--format", "json"] + extra + paths,
                            capture_output=True, text=True,
                            encoding="utf-8", errors="replace")
         errs = []
@@ -113,7 +116,45 @@ def main():
         print(f"        {e}")
         fails.append("V6")
 
-    print(f"-- 规则单测: {len(CASES)} 条 + 契约 2 条, 失败 {len(set(fails))} --")
+    # ---- 契约 V8：R16 版本开关 ----
+    # a) 默认（5.3 口径）不得报 R16；b) v6.1.1 下仍有效的名字在 --idf-version 6 下不得误报；
+    # c) 非法版本串是用法错误（退出码 2），不能静默当作 5.3 放行。
+    old = os.path.join(HERE, "rule_snippets", "r16_idf6_removed.c")
+    good = os.path.join(HERE, "rule_snippets", "r16_ok_idf6.c")
+    errs = []
+    r = subprocess.run([sys.executable, VAL, "--format", "json", old],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    try:
+        d = json.loads(r.stdout)
+        if "R16" in {f["rule"] for f in d["findings"]}:
+            errs.append("默认 5.3 口径不该报 R16")
+        if d.get("idf_version") != "5.3":
+            errs.append(f"json 的 idf_version={d.get('idf_version')!r}，期望 '5.3'")
+    except json.JSONDecodeError:
+        errs.append("输出不是 JSON: " + r.stdout[:100])
+    for ver in ("6", "v6.1.1"):
+        r = subprocess.run([sys.executable, VAL, "--format", "json", "--idf-version", ver, good],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        try:
+            d = json.loads(r.stdout)
+            bad = [f["message"] for f in d["findings"] if f["rule"] == "R16"]
+            if bad:
+                errs.append(f"--idf-version {ver} 误报 R16：{bad[0][:80]}")
+            if d.get("idf_version") != ver:
+                errs.append(f"idf_version 回显 {d.get('idf_version')!r}，期望 {ver!r}")
+        except json.JSONDecodeError:
+            errs.append(f"--idf-version {ver} 输出不是 JSON: " + r.stdout[:100])
+    r = subprocess.run([sys.executable, VAL, "--idf-version", "latest", old],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode != 2:
+        errs.append(f"非法 --idf-version 的退出码是 {r.returncode}，期望 2（用法错误）")
+    status = "PASS" if not errs else "FAIL"
+    print(f"[{status}] 契约 V8 (R16 版本开关)")
+    for e in errs:
+        print(f"        {e}")
+        fails.append("V8")
+
+    print(f"-- 规则单测: {len(CASES)} 条 + 契约 3 条, 失败 {len(set(fails))} --")
     return 1 if fails else 0
 
 

@@ -1,7 +1,7 @@
 # 症状速查（看到什么报文→先查什么）
 
 > 何时读：拿到错误日志/异常复位现象，先用本文把报文翻译成排查方向，再跳 known-pitfalls.md 对应编号。
-> 状态：知识沉淀（未上板实测；API/报文对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档）。症状→编号映射覆盖 #1–373 全量：基础类见 §8，实战工程类（#36–223，含 MicroPython / Modbus / BLE 小程序外设 / POV 风扇屏 / ESP32-CAM 双机 / Wi-Fi NAT 中继 / IoT 浇水 / IDF 轨摄像头图传 / 力反馈旋钮 / 多 App 模拟器掌机 / 量产烧录分发）见 §9，SPI 屏驱动类（#224–226）见 §9.18，写字机/闭环运动控制类（#227–238）见 §9.19，LTE 短信寻呼机类（#239–250）见 §9.20，消费云控/巴法云类（#251–256）见 §9.21，以太网 RMII/SPI 以太网类（#257–266）见 §9.22，USB-OTG/TinyUSB 类（#267–278）见 §9.23，ESP-NOW Mesh 组网 FDRS 类（#279–300）见 §9.24，量产安全类（#301–320）见 §9.25，ADC/传感器文档校准类（#321）见 §9.26，IDF 轨 NimBLE/GATT 类（#322–335）见 §9.27，ULP 协处理器类（#336–348）见 §9.28，经典蓝牙 A2DP 类（#349–357）见 §9.29，esp32-camera 驱动类（#358–373）见 §9.30
+> 状态：知识沉淀（未上板实测；API/报文对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档）。症状→编号映射覆盖 #1–465 全量：基础类见 §8，实战工程类（#36–223，含 MicroPython / Modbus / BLE 小程序外设 / POV 风扇屏 / ESP32-CAM 双机 / Wi-Fi NAT 中继 / IoT 浇水 / IDF 轨摄像头图传 / 力反馈旋钮 / 多 App 模拟器掌机 / 量产烧录分发）见 §9，SPI 屏驱动类（#224–226）见 §9.18，写字机/闭环运动控制类（#227–238）见 §9.19，LTE 短信寻呼机类（#239–250）见 §9.20，消费云控/巴法云类（#251–256）见 §9.21，以太网 RMII/SPI 以太网类（#257–266）见 §9.22，USB-OTG/TinyUSB 类（#267–278）见 §9.23，ESP-NOW Mesh 组网 FDRS 类（#279–300）见 §9.24，量产安全类（#301–320）见 §9.25，ADC/传感器文档校准类（#321）见 §9.26，IDF 轨 NimBLE/GATT 类（#322–335）见 §9.27，ULP 协处理器类（#336–348）见 §9.28，经典蓝牙 A2DP 类（#349–357）见 §9.29，esp32-camera 驱动类（#358–373）见 §9.30
 
 ## 1. 排查方法论（三步）
 
@@ -745,3 +745,51 @@ A fatal error occurred: Failed to connect to ESP32-C3: No serial data received.
 | 量产后门 | 421 编译开关剔除 |
 | USB-JTAG 无输入 | 422 关二级口 |
 | monitor 冲突 | 423 串口归属 |
+
+
+### 9.36 ESP-IDF 6.x 迁移（424–465，源：idf-migration-v6.md）
+只在目标版本是 6.x（或从 5.3.1 升上去）时查本节；同样的症状出现在 5.3.x 上先查 §8 与前面各节。
+| 症状 | 编号 |
+|---|---|
+| 旧驱动头文件找不到 | 424 驱动头迁移 |
+| REQUIRES driver 仍缺 gpio.h | 425 组件拆分 |
+| I2C 探测一直在线 | 426 NACK 返回码 |
+| 唤醒原因判断错 | 427 单唤醒源 |
+| GPIO 唤醒 API 未声明 | 428 改名 esp_sleep |
+| VFS 满屏弃用告警 | 429 ctx 回调 |
+| tcgetattr 未定义 | 430 TERMIOS 默认关 |
+| 擦写期间变慢 | 431 IRAM 默认 |
+| SPI IN_IRAM 不生效 | 432 依赖 FREERTOS_IN_IRAM |
+| stdin 重定向失效 | 433 Picolibc 全局流 |
+| assert 副作用消失 | 434 ASSERT_NDEBUG_EVALUATE |
+| 全局构造顺序反了 | 435 init_array |
+| NVS 加密未生效 | 436 HMAC + FLASH_ENCRYPTION |
+| mbedtls_sha256 链接失败 | 437 Mbed TLS 4.0 |
+| ESP-ECDSA 旧函数（ecdsa_alt.h）未定义 | 438 硬件加密走 PSA |
+| esp_eth_mac_new_w5500 未声明 | 439 以太网组件外移 |
+| 二次 esp_wifi_init 失败 | 440 行为变更 |
+| ESP-NOW 回调签名不匹配 | 441 send_info |
+| esp_wifi_config_espnow_rate 未声明 | 442 API 删除 |
+| cJSON.h / mqtt_client.h 找不到 | 443 组件外移 |
+| xTaskGetAffinity / xQueueGenericReceive 未定义 | 444 FreeRTOS 兼容函数删除 |
+| flash 后新片运行异常 | 445 快速重烧 |
+| efuse 命令要端口 | 446 --port |
+| 编码器乱跳 | 447 PCNT 上下拉 |
+| 连接中改配置失败 | 448 ESP_ERR_WIFI_STATE |
+| 串口读到半帧 | 449 VFS read |
+| esp_timer_restart 失败 | 450 未运行 |
+| AP_STAIPASSIGNED 弃用 | 451 事件改名 |
+| WIFI_BAND_2G_5G 未定义 | 452 频段枚举 |
+| 看门狗 0.8 s 才报 | 453 IWDT 800 ms |
+| http OTA 失败 | 454 明文 URL |
+| 旧 P4 启动异常 | 455 芯片版本 |
+| SD 热插拔逻辑错乱 | 456 sdmmc 返回码 |
+| SPI 初始化失败 | 457 共享中断标志 |
+| 只读 NVS 挂载失败 | 458 readonly 标记 |
+| TLS 证书校验失败 | 459 set_hostname |
+| 读不到 PSA 密钥 | 460 持久格式 |
+| link_estab 未定义 | 461 NimBLE |
+| 蓝牙改名编译不过 | 462 设备名 API |
+| key_mgr 找不到 | 463 Key Manager |
+| ESP-NOW 长帧收不到 | 464 1470 上限 |
+| 以为 legacy TWAI 被删而重写；C5 / H4 / S31 链接报 `twai_driver_install` 未定义 | 465 旧驱动只是弃用 |

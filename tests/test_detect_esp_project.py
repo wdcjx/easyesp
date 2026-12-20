@@ -251,6 +251,40 @@ class DetectTests(unittest.TestCase):
         self.assertEqual(R["project"]["name"], "blink_uart_demo")
         self.assertIn('validate_esp_generated.py', R["validator_cmd"])
 
+    def test_validator_idf_version_from_sdkconfig(self):
+        # CONFIG_IDF_INIT_VERSION 只认 sdkconfig（生成物）：主版本 ≥ 6 → validator_cmd 带 --idf-version；
+        # < 6 → 不带（默认 5.3 口径），但要提示「这个值不随升级改变」；只写在 sdkconfig.defaults 里 → 不采信。
+        with tempfile.TemporaryDirectory() as d:
+            self._idf_shell(d)
+            write(d, "main/main.c", "void app_main(void){}\n")
+            write(d, "sdkconfig", 'CONFIG_IDF_TARGET="esp32s3"\nCONFIG_IDF_INIT_VERSION="6.1.1"\n')
+            R, rc = detect(d)
+            self.assertEqual(rc, 0)
+            self.assertEqual(R["idf_init_version"], "6.1.1")
+            self.assertTrue(R["validator_cmd"].endswith('--idf-version 6.1.1'), R["validator_cmd"])
+            self.assertIn("idf-migration-v6.md", R["validator_note"])
+        with tempfile.TemporaryDirectory() as d:
+            self._idf_shell(d)
+            write(d, "main/main.c", "void app_main(void){}\n")
+            write(d, "sdkconfig", 'CONFIG_IDF_TARGET="esp32s3"\nCONFIG_IDF_INIT_VERSION="5.3.1"\n')
+            R, rc = detect(d)
+            self.assertEqual(R["idf_init_version"], "5.3.1")
+            self.assertNotIn("--idf-version", R["validator_cmd"])
+            self.assertIn("--idf-version 6", R["validator_note"])
+        with tempfile.TemporaryDirectory() as d:
+            self._idf_shell(d, 'CONFIG_IDF_INIT_VERSION="6.1.1"\n')      # 只在 defaults 里：不采信
+            write(d, "main/main.c", "void app_main(void){}\n")
+            R, rc = detect(d)
+            self.assertIsNone(R["idf_init_version"])
+            self.assertNotIn("--idf-version", R["validator_cmd"])
+        with tempfile.TemporaryDirectory() as d:
+            self._idf_shell(d)
+            write(d, "main/main.c", "void app_main(void){}\n")
+            write(d, "sdkconfig", 'CONFIG_IDF_INIT_VERSION="latest"\n')   # 不是 x.y.z：不采信
+            R, rc = detect(d)
+            self.assertIsNone(R["idf_init_version"])
+            self.assertNotIn("--idf-version", R["validator_cmd"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

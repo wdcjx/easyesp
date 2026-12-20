@@ -1,6 +1,6 @@
 {
   "name": "dsh-easyesp",
-  "version": "1.7.2",
+  "version": "1.8.0",
   "description": "ESP32 firmware development skill for DeepSeek Harness: ESP-IDF 5.3, Arduino and MicroPython project generation for ESP32/S3/C3 with 50 domain references, 423 pitfall entries, a static validator and a project detector.",
   "type": "module",
   "main": "lib/index.js",

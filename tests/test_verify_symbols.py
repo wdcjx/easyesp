@@ -4,7 +4,7 @@
 
 跑法：python tests/test_verify_symbols.py
 每条用例自己搭一棵迷你「IDF 树」和几份文档，断言判定、豁免、陈旧豁免、
-多余豁免、第二棵树的「已移除」对照，以及 JSON 输出。
+多余豁免、第二棵树的「已移除」对照、补核树（--idf-also），以及 JSON 输出。
 拿真源码树做端到端核对是另一件事：
   python scripts/fetch_verify_refs.py --run      （CI 的 symbols job 跑的就是它）
 """
@@ -86,15 +86,23 @@ class Base(unittest.TestCase):
         self.n += 1
         return make_idf(os.path.join(self.tmp, "idf%d" % self.n), driver, rename)
 
-    def run_vs(self, docs, cfg_text=None, idf=None, components=(), all_symbols=False):
+    def run_vs(self, docs, cfg_text=None, idf=None, components=(), all_symbols=False, idf_also=()):
         repo = os.path.join(self.tmp, "repo")
         for name, text in docs.items():
             write(repo, name, text)
         cfg = os.path.join(self.tmp, "cfg.toml")
         write(self.tmp, "cfg.toml", cfg_text if cfg_text is not None else toml())
         args = argparse.Namespace(idf=idf or [self.idf()], components=list(components), config=cfg,
-                                  root=repo, json=False, all_symbols=all_symbols)
+                                  root=repo, json=False, all_symbols=all_symbols, idf_also=list(idf_also))
         return vs.run(args)
+
+    def idf_v6(self):
+        """一棵迷你「6.x」树：基线里的名字之外多一个函数、一个头文件、一个 Kconfig 项。"""
+        root = self.idf(driver=DRIVER_H + "int esp_test_new_api(int mode);\n")
+        write(root, "components/driver/include/driver/new_v6.h", "int esp_test_v6_only(void);\n")
+        write(root, "components/new_comp/Kconfig", "config ESP_TEST_V6_OPTION\n\tbool\n")
+        write(root, "version.txt", "v6.1.1\n")
+        return root
 
     @staticmethod
     def hits(rep):
@@ -143,6 +151,15 @@ class Judgment(Base):
         self.assertEqual(code, 1)
         self.assertEqual(rep["stats"]["ok"], 3)
         self.assertEqual(self.hits(rep), [(1, "header", "driver/nope.h")])
+
+    def test_header_full_repo_path_is_checked_by_exact_location(self):
+        """写完整仓库路径（components/ 开头）时按精确位置核：目录写错要能查出来，
+        不能靠后缀规则蒙混过去。"""
+        rep, code = self.run_vs({"references/a.md": (
+            "`components/driver/include/driver/uart.h` 在；`components/esp_driver/include/driver/uart.h` 不在。\n")})
+        self.assertEqual(code, 1)
+        self.assertEqual(rep["stats"]["ok"], 1)
+        self.assertEqual(self.hits(rep), [(1, "header", "components/esp_driver/include/driver/uart.h")])
 
     def test_fence_checks_only_includes_and_configs(self):
         rep, code = self.run_vs({"references/a.md": (
@@ -229,6 +246,128 @@ class Exemptions(Base):
         # 只在 --components 树里能核上的名字，豁免它不算多余：本地不带组件树跑还得靠这条豁免
         rep, code = self.run_vs(docs, toml(ignore=[("esp_extra_api", "组件里的")]), components=[comp])
         self.assertEqual((code, rep["redundant"], rep["ignored"]), (0, [], {"组件里的": 1}))
+
+
+class ComponentAndRootKconfig(Base):
+    """组件目录名（REQUIRES 里写的）和仓库根目录 Kconfig 里的名字同样要核得到。"""
+
+    def test_component_dir_in_baseline_passes(self):
+        # esp_netif 在迷你树里是一个目录（components/esp_netif），不是任何头文件里的符号
+        rep, code = self.run_vs({"references/a.md": "依赖写 `esp_netif`，不存在的写 `esp_driver_missing`。\n"})
+        self.assertEqual(code, 1)
+        self.assertEqual(self.hits(rep), [(1, "symbol", "esp_driver_missing")])
+        self.assertGreaterEqual(rep["baseline"]["components"], 4)
+
+    def test_component_dir_only_in_also_tree(self):
+        root = self.idf_v6()
+        write(root, "components/esp_driver_new/Kconfig", "config ESP_DRIVER_NEW\n\tbool\n")
+        rep, code = self.run_vs({"references/a.md": "6.x 的新驱动在组件 `esp_driver_new` 里。\n"}, idf_also=[root])
+        self.assertEqual((code, rep["findings"]), (0, []))
+        self.assertEqual([(g["token"], g["kind"]) for g in rep["also"][0]["tokens"]], [("esp_driver_new", "symbol")])
+
+    def test_component_dir_from_managed_tree(self):
+        comp = os.path.join(self.tmp, "managed")
+        write(comp, "esp_lcd_foo/include/esp_lcd_foo.h", "int esp_lcd_foo_init(void);\n")
+        rep, code = self.run_vs({"references/a.md": "`esp_lcd_foo` 与 `esp_lcd_foo_init`。\n"}, components=[comp])
+        self.assertEqual((code, rep["findings"]), (0, []))
+
+    def test_root_kconfig_names(self):
+        doc = {"references/a.md": "守卫宏 `CONFIG_IDF_TARGET_ESP32`；孤儿段 `CONFIG_COMPILER_ORPHAN_SECTIONS`。\n"}
+        rep, code = self.run_vs(doc)                     # 迷你树默认没有根目录 Kconfig
+        self.assertEqual((code, len(rep["findings"])), (1, 2))
+        base = self.idf()
+        write(base, "Kconfig", "mainmenu \"x\"\n    choice IDF_TARGET\n        config IDF_TARGET_ESP32\n"
+                              "            bool \"ESP32\"\n    endchoice\n")
+        rep, code = self.run_vs(doc, idf=[base])
+        self.assertEqual(self.hits(rep), [(1, "config", "CONFIG_COMPILER_ORPHAN_SECTIONS")])
+        root = self.idf_v6()
+        write(root, "Kconfig", "    choice COMPILER_ORPHAN_SECTIONS\n        config COMPILER_ORPHAN_SECTIONS_ERROR\n"
+                              "            bool\n    endchoice\n")
+        rep, code = self.run_vs(doc, idf=[base], idf_also=[root])
+        self.assertEqual((code, rep["findings"]), (0, []))
+        self.assertEqual([g["token"] for g in rep["also"][0]["tokens"]], ["CONFIG_COMPILER_ORPHAN_SECTIONS"])
+
+
+class AlsoTree(Base):
+    """--idf-also：基线里核不上、补核树里能核上的名字算通过（6.x 迁移对照文档同时引用两版的名字）。"""
+    DOC = {"references/a.md": "`esp_test_init` 是基线里的。`esp_test_new_api`、`CONFIG_ESP_TEST_V6_OPTION`"
+                              " 和 `driver/new_v6.h` 是 6.x 才有的。\n"}
+
+    def test_names_only_in_also_tree_pass_and_are_listed(self):
+        rep, code = self.run_vs(self.DOC, idf_also=[self.idf_v6()])
+        self.assertEqual((code, rep["findings"], rep["errors"]), (0, [], []))
+        self.assertEqual((rep["stats"]["ok"], rep["stats"]["distinct"]), (1, 1), "基线里的名字仍算在「通过」里")
+        self.assertEqual((rep["stats"]["also_ok"], rep["stats"]["also_distinct"]), (3, 3))
+        self.assertEqual([(t["version"], t["count"]) for t in rep["also"]], [("v6.1.1", 3)])
+        self.assertEqual([(g["token"], g["kind"], g["line"]) for g in rep["also"][0]["tokens"]],
+                         [("CONFIG_ESP_TEST_V6_OPTION", "config", 1), ("driver/new_v6.h", "header", 1),
+                          ("esp_test_new_api", "symbol", 1)])
+        self.assertEqual(rep["removed"], [], "补核树不参与「已移除」对照")
+
+    def test_without_also_tree_they_are_unverified(self):
+        rep, code = self.run_vs(self.DOC)
+        self.assertEqual((code, rep["stats"]["unverified"]), (1, 3))
+
+    def test_name_in_neither_tree_still_fails(self):
+        rep, code = self.run_vs({"references/a.md": "`esp_test_never`\n"}, idf_also=[self.idf_v6()])
+        self.assertEqual(code, 1)
+        self.assertEqual(self.hits(rep), [(1, "symbol", "esp_test_never")])
+
+    def test_same_name_counted_twice_is_listed_once(self):
+        rep, code = self.run_vs({"references/a.md": "`esp_test_new_api`，再来一次 `esp_test_new_api`。下一行\n"
+                                                    "`esp_test_new_api`\n"}, idf_also=[self.idf_v6()])
+        # 同一行里出现两次只算一处（与基线的「通过」一样按行去重）
+        self.assertEqual((code, rep["stats"]["also_ok"], rep["stats"]["also_distinct"]), (0, 2, 1))
+        self.assertEqual(rep["also"][0]["tokens"], [{"token": "esp_test_new_api", "kind": "symbol",
+                                                     "file": "references/a.md", "line": 1, "count": 2}])
+
+    def test_exemption_checks_look_at_baseline_only(self):
+        # 只在补核树里能核上的名字，豁免它不多余：不带补核树跑的时候还得靠这条豁免
+        rep, code = self.run_vs({"references/a.md": "`esp_test_new_api`\n"},
+                                toml(ignore=[("esp_test_new_api", "6.x 才有")]), idf_also=[self.idf_v6()])
+        self.assertEqual((code, rep["redundant"], rep["ignored"]), (0, [], {"6.x 才有": 1}))
+        # sdkconfig.rename 的提示不被补核树盖掉：基线说这个名字已改名，就是已改名
+        root = self.idf_v6()
+        write(root, "sdkconfig.rename", "")
+        write(root, "components/new_comp/Kconfig", "config ESP_TEST_RENAMED\n\tbool\n")
+        rep, code = self.run_vs({"references/a.md": "`CONFIG_ESP_TEST_RENAMED`\n"}, idf_also=[root])
+        self.assertEqual(code, 1)
+        self.assertEqual(rep["findings"][0]["hint"], "sdkconfig.rename 里有映射 → CONFIG_ESP_TEST_NEW")
+
+    def test_broken_also_tree_is_an_environment_error(self):
+        rep, code = self.run_vs(self.DOC, idf_also=[self.tmp])
+        self.assertEqual(code, 2)
+        self.assertTrue(any("没有 components/" in e for e in rep["errors"]), rep["errors"])
+        few = os.path.join(self.tmp, "few")
+        write(few, "components/x/x.h", "int a;\n")
+        write(few, "version.txt", "v6.1.1\n")
+        rep, code = self.run_vs(self.DOC, idf_also=[few])
+        self.assertEqual(code, 2)
+        self.assertTrue(any("树没取全" in e for e in rep["errors"]), rep["errors"])
+
+    def test_broken_extra_idf_tree_fails_instead_of_passing_silently(self):
+        rep, code = self.run_vs({"references/a.md": "`esp_test_init`\n"}, idf=[self.idf(), self.tmp])
+        self.assertEqual(code, 2)
+
+    def test_also_tree_cli(self):
+        repo = os.path.join(self.tmp, "repo")
+        write(repo, "references/a.md", "`esp_test_new_api`\n")
+        cfg = write(self.tmp, "cli.toml", toml())
+        argv = ["--idf", self.idf(), "--idf-also", self.idf_v6(), "--root", repo, "--config", cfg]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(vs.main(argv + ["--json"]), 0)
+        rep = json.loads(out.getvalue())
+        self.assertIn("also", rep)
+        self.assertEqual([(t["version"], [g["token"] for g in t["tokens"]]) for t in rep["also"]],
+                         [("v6.1.1", ["esp_test_new_api"])])
+        self.assertEqual((rep["stats"]["also_ok"], rep["stats"]["ok"]), (1, 0))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(vs.main(argv), 0)
+        self.assertIn("补核 v6.1.1", out.getvalue())
+        self.assertIn("  esp_test_new_api  函数/符号  references/a.md:1\n", out.getvalue())
+        self.assertIn("/ 简写 0 / 补核 1 / 豁免 0", out.getvalue())
 
 
 class Trees(Base):

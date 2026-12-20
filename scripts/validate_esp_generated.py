@@ -6,6 +6,7 @@ validate_esp_generated.py — ESP32（ESP-IDF / Arduino）生成代码工程纪�
 用法：
     python validate_esp_generated.py main.c bsp_sensor.c ...    # 检查指定 .c/.ino/.cpp/.h 文件
     python validate_esp_generated.py --dir output/              # 递归检查目录下全部 .c/.ino/.cpp/.h
+    python validate_esp_generated.py --idf-version 6.1 main.c  # 目标为 IDF 6.x：加查被 6.x 删除/弃用的旧名（R16）
 
 退出码：0 = 无 VIOLATION（WARNING 允许存在）
         1 = 存在 VIOLATION（必须全部修复后才能交付）
@@ -29,7 +30,9 @@ validate_esp_generated.py — ESP32（ESP-IDF / Arduino）生成代码工程纪�
     应报多条 VIOLATION；../templates/main_idf.c 应 PASS。
     基线回归以 scripts/ci_check.py（十二样本）+ tests/run_rule_tests.py（规则级单测）为准。
     --format json 输出 validator_version/result/findings[{file,line,level,rule,message}]，
-    规则 ID 稳定可见（R1-R15 纪律类 / M1-M6 MANIFEST 类 / R99 输入类），供 CI 与工具链消费。
+    规则 ID 稳定可见（R1-R16 纪律类 / M1-M6 MANIFEST 类 / R99 输入类），供 CI 与工具链消费。
+  - R16 默认关闭：目标为 ESP-IDF 6.x 时传 --idf-version 6（或 6.1 / v6.1.1）才启用，查的是对
+    v6.1.1 源码逐名核对过的旧名（references/idf-migration-v6.md）；json 输出带 idf_version 字段。
 """
 
 import argparse
@@ -108,7 +111,7 @@ RTOS_TASK_API_MAP = {
 }
 
 # ---- 规则 ID（消息正则 → 稳定 ID；失配返回 R0 由单测抓住，消息措辞不许随手改）----
-VALIDATOR_VERSION = "1.2.0"
+VALIDATOR_VERSION = "1.3.0"
 RULE_TABLE = [
     (r"ICACHE_RAM_ATTR|loop\(\) 内出现|loop\(\) 有 while|ledcSetup",        "R11"),
     (r"缺少 IRAM_ATTR",                                                       "R1"),
@@ -126,6 +129,7 @@ RULE_TABLE = [
     (r"后未 uart_wait_tx_done",                                                "R13"),
     (r"内阻塞 '",                                                             "R14"),
     (r"回调路径禁止堆操作",                                                    "R15"),
+    (r"IDF 6\.x 已删除|IDF 6\.x 已弃用",                                       "R16"),
     (r"MANIFEST target",                                                      "M1"),
     (r"上不存在（编号上限|属 flash/USB 专用或受限",                           "M2"),
     (r"MANIFEST pins 中",                                                     "M3"),
@@ -212,6 +216,67 @@ LEGACY_CALL_RES = [
 ]
 # 新驱动对照：i2c→driver/i2c_master.h、timer→driver/gptimer.h、rmt→driver/rmt_tx.h、
 # mcpwm→driver/mcpwm_prelude.h、pcnt→driver/pulse_cnt.h（pcnt_new_unit）、adc→esp_adc/adc_oneshot.h
+
+# ---- R16: ESP-IDF 6.x 删除 / 弃用的旧名（仅 --idf-version 主版本 ≥ 6 时启用；坑 #424-#447、#465）----
+# 取证口径（v6.1.1 源码树，头文件 + Kconfig）：
+#   已删除 = 旧名在头文件里 0 命中 / 头文件不存在 / Kconfig 无定义（编译或链接必失败）；
+#   已弃用 = 声明带 deprecated 属性，或整份头文件 #warning 弃用（v6.1.1 默认只告警）。
+# 只收「5.3 常用」且逐名核对过的名字；改法只写同样核对过的新名，没核实的只给文档指针。
+# 扩表前先查目标版本头文件：官方迁移指南里也有「列为改名但源码仍保留」的项——
+# vTaskDelayUntil、esp_hmac_calculate、CONFIG_ESP_TASK_WDT_TIMEOUT_S 在 v6.1.1 都还在，不许收。
+# 改完表跑 tests/test_r16_against_tree.py（拿完整源码树逐条复核；build.yml 的 idf-v6 job 每次都跑）。
+# 它查出过的错：esp_sleep_enable_ext1_wakeup（6.1.1 没有 deprecated 属性，只是注释说将弃用）、
+# legacy TWAI（没删，见下表「已弃用」）、twai_driver_delete（从来不存在，5.x 叫 twai_driver_uninstall）。
+IDF6_REMOVED = [      # (正则, 改法) → VIOLATION
+    (r"#\s*include\s*<\s*(driver/(?:adc|mcpwm|timer|i2s|pcnt|rmt|dac|temp_sensor|sigmadelta)\.h)",
+     "6.0 拆分驱动，按外设换新头文件（references/idf-migration-v6.md §4.1）"),
+    (r"#\s*include\s*<\s*((?:esp_spiram|esp_spi_flash|esp_log_internal)\.h)",
+     "头文件搬家：esp_spiram.h→esp_psram.h、esp_spi_flash.h→spi_flash_mmap.h"),
+    (r"#\s*include\s*<\s*((?:soc/)?soc_memory_types\.h)", "改 esp_memory_utils.h"),
+    (r"#\s*include\s*<\s*(?:[\w/]+/)?intr_types\.h", "改 esp_intr_types.h"),
+    (r"\besp_deep_sleep_enable_gpio_wakeup\b",
+     "改 esp_sleep_enable_gpio_wakeup()（references/idf-migration-v6.md §3.6）"),
+    (r"\bgpio_deep_sleep_wakeup_(?:enable|disable)\b",
+     "改 esp_sleep_enable_gpio_wakeup()（references/idf-migration-v6.md §3.6）"),
+    (r"\bxTaskGetAffinity\b", "改 xTaskGetCoreID()"),
+    (r"\bxTaskGet(?:Idle|Current)TaskHandleForCPU\b", "改 …HandleForCore()"),
+    (r"\bxQueueGenericReceive\b", "直接用 xQueueReceive / xQueuePeek / xQueueSemaphoreTake"),
+    (r"\besp_log_buffer_(?:hex|char)\b", "改 ESP_LOG_BUFFER_HEX() / ESP_LOG_BUFFER_CHAR() 宏"),
+    (r"\bledc_timer_set\b", "改 ledc_timer_config()"),
+    (r"\buart_write_data\b", "改 uart_write_bytes()"),
+    (r"\btcpip_adapter_\w+", "tcpip_adapter 组件已删除，改 esp_netif_init() / esp_netif_create_default_wifi_sta()"),
+    (r"\bEXT_RAM_ATTR\b", "零初始化数据改 EXT_RAM_BSS_ATTR，其余用 heap_caps_malloc(SPIRAM)"),
+    (r"\bUART_FIFO_LEN\b", "改 UART_HW_FIFO_LEN"),
+    (r"\besp_wifi_config_espnow_rate\b", "改 esp_now_set_peer_rate_config()"),
+    (r"\besp_wifi_(?:set|get)_ant(?:_gpio)?\b", "改 esp_phy_set_ant_gpio()"),
+    (r"\besp_spp_init\b", "改 esp_spp_enhanced_init()"),
+    (r"\besp_bt_dev_(?:set|get)_device_name\b",
+     "已删除，按 references/idf-migration-v6.md §3.8 改"),
+    (r"\besp_wifi_nan_(?:start|stop)\b", "已删除，按 references/idf-migration-v6.md §10 改"),
+    (r"\besp_supp_dpp_event(?:_cb)?_t\b", "已删除，按 references/idf-migration-v6.md §10 改"),
+    (r"\bWIFI_REASON_ASSOC_EXPIRE\b", "改 WIFI_REASON_AUTH_EXPIRE"),
+    (r"\bWIFI_REASON_NOT_AUTHED\b", "改 WIFI_REASON_CLASS2_FRAME_FROM_NONAUTH_STA"),
+    (r"\bWIFI_BW_HT(?:20|40)\b", "改 WIFI_BW20 / WIFI_BW40"),
+    (r"\bgpio_iomux_(?:in|out)\b", "改 gpio_iomux_input() / gpio_iomux_output()"),
+    (r"\b[sp]?sram_trans_align\b", "改 dma_burst_size（references/idf-migration-v6.md §4.4）"),
+    (r"\bgdma_new_channel\b", "改 gdma_new_ahb_channel() / gdma_new_axi_channel()"),
+    (r"\bi2s_port_t\b", "新 I2S 用 i2s_chan_handle_t（references/idf-migration-v6.md §4.3）"),
+    (r"\besp_lcd_panel_disp_off\b", "已删除，按 references/idf-migration-v6.md §4.8 改"),
+    (r"\bCONFIG_(?:FREERTOS|RINGBUF)_PLACE_FUNCTIONS_INTO_FLASH\b",
+     "选项已删除，改开 CONFIG_FREERTOS_IN_IRAM（references/idf-migration-v6.md §3.5）"),
+]
+IDF6_DEPRECATED = [   # (正则, 改法) → WARNING（带 deprecated 属性，或整份头文件 #warning 弃用）
+    (r"\besp_sleep_get_wakeup_cause\b", "改 esp_sleep_get_wakeup_causes()"),
+    (r"\buart_(?:set|get)_wakeup_threshold\b", "改 uart_wakeup_setup()"),
+    (r"\bpxTaskGetStackStart\b", "改 xTaskGetStackStart()"),
+    (r"\bIP_EVENT_AP_STAIPASSIGNED\b", "改 IP_EVENT_ASSIGNED_IP_TO_CLIENT"),
+    (r"\btwai_(?:driver_install|driver_uninstall|start|stop|transmit|receive|read_alerts|"
+     r"reconfigure_alerts|initiate_recovery|get_status_info|clear_transmit_queue|clear_receive_queue)\b",
+     "legacy 驱动带 #warning（CONFIG_TWAI_SUPPRESS_DEPRECATE_WARN 可压掉）；C5 / H4 / S31 "
+     "不编译 twai.c，会链接失败，改 esp_twai.h 节点驱动（references/idf-migration-v6.md §4.6）"),
+]
+_IDF6_TABLES = ([(re.compile(p), h) for p, h in IDF6_REMOVED],
+                [(re.compile(p), h) for p, h in IDF6_DEPRECATED])
 
 # ---- R13: RS-485 手动 DE 方向控制时序（坑 #120 家族）----
 # DE 引脚命名启发（token 匹配，大小写不敏感）：rs485_de_pin / DE_PIN / dir_pin 等
@@ -727,6 +792,23 @@ def analyze(path, text, findings, project):
               "adc→esp_adc/adc_oneshot.h）：新代码一律用新 API（坑 #101，对照 "
               "references/peripheral-recipes.md / esp-idf-basics.md）")
 
+    # ---- R16: ESP-IDF 6.x 删除 / 弃用的旧名（默认关闭；--idf-version 主版本 ≥ 6 才查）----
+    # 同一名字一处一处地报没有信息量：每个名字只报首次出现，两档（删除=VIOLATION，弃用=WARNING）。
+    if project.get("idf_major", 0) >= 6:
+        for level, table in zip((VIOL, WARN), _IDF6_TABLES):
+            hits = {}                      # 名字 -> (首次位置, 改法)
+            for rx, hint in table:
+                for m in rx.finditer(text):
+                    # include 类的正则带捕获组（头文件路径），其余用整个匹配
+                    name = re.sub(r"\s+", "", m.group(1) if m.lastindex else m.group(0))
+                    if name not in hits:
+                        hits[name] = (m.start(), hint)
+            for name, (pos, hint) in sorted(hits.items(), key=lambda kv: kv[1][0]):
+                add(line_of(text, pos), level,
+                    ("IDF 6.x 已删除" if level == VIOL else "IDF 6.x 已弃用")
+                    + f" `{name}`：{hint}"
+                    + ("（v6.1.1 默认只告警，不中断编译）" if level == WARN else ""))
+
     # ---- R13: RS-485 手动 DE 时序（坑 #120：write_bytes 只入队，DE 早拉低截尾）----
     if RS485_HW_MODE_MARK not in text:
         for f in funcs:
@@ -817,7 +899,15 @@ def main(argv=None):
     ap.add_argument("--dir", help="递归检查该目录下所有 .c/.ino/.cpp/.h")
     ap.add_argument("--format", choices=("text", "json"), default="text",
                     help="text=人读（默认）；json=机器读（规则 ID/行号/级别结构化输出）")
+    ap.add_argument("--idf-version", default="5.3",
+                    help="目标 ESP-IDF 版本（5.3 / 6.1 / v6.1.1）。主版本 ≥ 6 时加查 R16：被 6.x "
+                         "删除或弃用的旧名（默认 5.3 = 不查，与既有基线一致）")
     args = ap.parse_args(argv)
+    vm = re.match(r"\s*[vV]?(\d+)(?:\.(\d+))?", args.idf_version)
+    if not vm:
+        ap.error("--idf-version 格式不对，示例：5.3 / 6.1 / v6.1.1")
+    idf_major = int(vm.group(1))
+    idf_version = args.idf_version.strip()
 
     exts = (".c", ".ino", ".cpp", ".h")
     paths = [Path(p) for p in args.files]
@@ -844,6 +934,7 @@ def main(argv=None):
         if args.format == "json":
             print(json.dumps({
                 "validator_version": VALIDATOR_VERSION,
+                "idf_version": idf_version,
                 "files_checked": 0, "skipped": skipped, "violations": 0,
                 "warnings": len(missing), "result": "NOFILES",
                 "findings": [{"file": f, "line": 0, "level": WARN, "rule": "R99", "message": msg}
@@ -888,6 +979,7 @@ def main(argv=None):
         "manifests": manifests,
         "globals": project_globals,
         "blocking_macros": blocking_macros,
+        "idf_major": idf_major,
     }
 
     for fname, msg in missing:
@@ -905,6 +997,7 @@ def main(argv=None):
     if args.format == "json":
         print(json.dumps({
             "validator_version": VALIDATOR_VERSION,
+            "idf_version": idf_version,
             "files_checked": checked,
             "skipped": skipped,
             "violations": n_v,
@@ -923,6 +1016,8 @@ def main(argv=None):
         for line, level, rid, msg in sorted(by_file[f]):
             print(f"  行{line:<5} [{level}] [{rid}] {msg}")
     print(f"-- 检查文件: {checked}  违规(VIOLATION): {n_v}  警告(WARNING): {n_w} --")
+    if idf_major >= 6:
+        print(f"-- 目标 ESP-IDF {idf_version}：已按 6.x 口径加查 R16（被删除 / 弃用的旧名）--")
     if skipped:
         print(f"-- 已跳过厂商/产物目录文件: {skipped}（不参与纪律检查）--")
     if checked == 0:

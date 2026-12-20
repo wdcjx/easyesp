@@ -18,6 +18,8 @@ platformio.ini、library.properties、.ino、boot.py/main.py 等 .py。
   冲突 severity=error → 退出码 1；warning 只提示；探测不到的项如实为 null，不要猜。
   Arduino 轨工程内的 partitions*.csv 是否生效、CONFIG_ESPTOOLPY_FLASHSIZE_DETECT=y，
   分别以 info / warning 点名，不替使用者下结论。
+  idf_init_version = sdkconfig 里 CONFIG_IDF_INIT_VERSION 的值（首次生成这份配置的 IDF 版本）。
+  主版本 ≥ 6 时 validator_cmd 自动带 --idf-version（检查器据此加查 R16：被 6.x 删除/弃用的旧名）。
 
 用法：
   python detect_esp_project.py <目录或工程文件> [更多路径...]
@@ -722,13 +724,34 @@ def analyze_root(rootdir, files, base):
         info.append({"code": "SECURITY_ENABLED",
                      "message": "Secure Boot / Flash 加密已启用：相关 eFuse 一次性不可逆，产线操作前读 secure-boot-flash-encryption.md"})
 
+    # ---------- IDF 版本证据 ----------
+    # CONFIG_IDF_INIT_VERSION = 首次生成这份 sdkconfig 的 IDF 版本（tools/cmake/kconfig.cmake 的
+    # __get_init_config_version 在重新配置时原样保留，v5.3.1 与 v6.1.1 同此逻辑），不是「当前在用的版本」：
+    # 老工程切到新 IDF 后这个值不变。只认 sdkconfig（生成物），不认 sdkconfig.defaults（手写模板）。
+    init_ver = None
+    for f, c in cfgs:
+        if os.path.basename(f).lower() == "sdkconfig":
+            v = str(c.get("CONFIG_IDF_INIT_VERSION", "")).strip()
+            if re.fullmatch(r"\d+\.\d+\.\d+", v):
+                init_ver = v
+            break
+    R["idf_init_version"] = init_ver
+
     # ---------- validator 命令 ----------
     skill_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     validator = os.path.join(skill_root, "scripts", "validate_esp_generated.py")
     app_src = [f for f in files if f.lower().endswith((".c", ".cpp", ".ino"))]
     validator_cmd, validator_note = None, None
     if app_src:
-        validator_cmd = 'python "%s" --dir "%s"' % (validator, rootdir)
+        if init_ver and int(init_ver.split(".")[0]) >= 6:
+            validator_cmd = 'python "%s" --dir "%s" --idf-version %s' % (validator, rootdir, init_ver)
+            validator_note = ("sdkconfig 初始由 IDF %s 生成：validator 已按 6.x 口径加 --idf-version"
+                              "（R16 查被删除 / 弃用的旧名）；迁移口径见 references/idf-migration-v6.md" % init_ver)
+        else:
+            validator_cmd = 'python "%s" --dir "%s"' % (validator, rootdir)
+            if init_ver:
+                validator_note = ("sdkconfig 初始由 IDF %s 生成（这个值不随 IDF 升级改变）；工程若已切到 6.x，"
+                                  "请给 validator 加 --idf-version 6" % init_ver)
     else:
         validator_note = "未找到 .c/.cpp/.ino 应用源文件，validator 不适用（MicroPython 轨无静态检查）"
     R["validator_cmd"] = validator_cmd

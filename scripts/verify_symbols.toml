@@ -6,6 +6,8 @@
 # 判定只看「这个名字在参考源码树的 .h / Kconfig 里存不存在」。基线是 ESP-IDF v5.3.1 的 components/，
 # 文档引用的托管组件仓库由 scripts/fetch_verify_refs.py 按固定提交号一并取回（清单见脚本顶部的 REFS），所以：
 #   - 在 REFS 里的仓库（NimBLE、esp-mqtt、esp32-camera、esp-usb 等）：名字直接核，不要豁免
+#   - 6.x 才有的名字（idf-migration-v6.md、坑清单的 6.x 条目）：不用豁免。v6.1.1 的树会作为补核树
+#     （verify_symbols.py 的 --idf-also）一并取回，能在那棵树里核上就算通过，并单独列在「补核」清单里
 #   - 不在 REFS 里的托管组件、Arduino / MicroPython / 第三方库的 API → 用 ignore / ignore_prefix 豁免并写明出处
 #   - 文档写的是旧版本里才有的 API → 豁免并注明版本与替代写法
 #   - 文档里故意写错的反例 → 豁免并注明「反例」
@@ -42,7 +44,6 @@ bare_header_pattern = ["^esp_", "^sdkconfig"]
 [ignore]
 # 工程自有或示意用的名字（不是 IDF 选项）
 "CONFIG_ENABLE_DEBUG_CMDS" = "known-pitfalls.md 坑 421：量产固件里工程自定义的调试开关示例，不是 IDF 选项"
-"CONFIG_APP_BUILD_BOOTLOADER" = "retrogo-s3-handheld.md：Retro 固件（IDF 4.4）sdkconfig 里的选项"
 "CONFIG_BEMFA_MQTT_CLIENT_ID" = "known-pitfalls.md 坑 252：巴法云示例工程自有的 Kconfig 选项"
 "CONFIG_BOARD_TYPE_X" = "voice-assistant-xiaozhi.md：加新板步骤里的占位名"
 "CONFIG_OTA_URL" = "voice-assistant-xiaozhi.md：xiaozhi 固件 main/Kconfig.projbuild 自有选项"
@@ -60,8 +61,6 @@ bare_header_pattern = ["^esp_", "^sdkconfig"]
 "ledc_timer" = "idf-camera-driver.md：ledc_timer/channel 是「定时器/通道」的示意写法，不是 API"
 "esp_now_ack_flag" = "espnow-mesh-fdrs.md：FDRS 库内部变量"
 "esp_now_sent_flag" = "espnow-mesh-fdrs.md：FDRS 库内部变量"
-"CONFIG_IDF_INIT_VERSION" = "writerbot-motion-platform.md：构建系统写入 sdkconfig 的元信息，不是菜单选项"
-"CONFIG_IDF_TARGET" = "writerbot-motion-platform.md：构建系统写入 sdkconfig 的元信息，源码树里没有对应的 Kconfig 声明"
 "esp_tusb_init_console" = "esp_tinyusb v2 旧 API，v3 已删（见 usb-otg-tinyusb.md §9 迁移清单）"
 "esp_tusb_deinit_console" = "esp_tinyusb v2 旧 API，v3 已删（见 usb-otg-tinyusb.md §9 迁移清单）"
 "tinyusb_msc_storage_init_spiflash" = "esp_tinyusb v2 旧 API，v3 已删（见 usb-otg-tinyusb.md §9 迁移清单）"
@@ -96,6 +95,21 @@ bare_header_pattern = ["^esp_", "^sdkconfig"]
 "ulp_riscv_adc_read" = "反例：正确的是 adc_oneshot_read"
 "ULP_RISCV_WAKEUP_SOURCE_TOUCH" = "反例：正确的是 ULP_RISCV_WAKEUP_SOURCE_GPIO"
 "esp_secure_cert_mgr" = "secure-boot-flash-encryption.md：组件管理器上的包名，不是 API（同名的托管组件 API 已随取回脚本核到）"
+
+# 6.x 迁移对照：指南原文提到、参考树里取不到的名字（出处与原因逐条写明）
+"ESP_IDF_SIZE_LEGACY" = "idf-migration-v6.md：环境变量（idf.py size --legacy 的开关），定义在 tools/ 的构建脚本里，6.0 起失效"
+"sys/signal.h" = "idf-migration-v6.md：6.0 删除的头文件，原在 newlib 子模块里，稀疏树取不到"
+"xQueueGenericReceive" = "FreeRTOS-Kernel 子模块里的函数，稀疏树取不到；6.0 删除的兼容函数（idf-migration-v6.md、known-pitfalls.md）"
+"esp_gcov" = "6.0 起 gcov 外移为托管组件 espressif/esp_gcov，IDF 树里没有"
+"esp_gcov.h" = "托管组件 espressif/esp_gcov 的头文件，IDF 树里没有"
+"CONFIG_ESP_GCOV_ENABLE" = "托管组件 espressif/esp_gcov 的 Kconfig 项，IDF 树里没有"
+"CONFIG_ESP_TLS_OCSP_CHECKALL" = "idf-migration-v6.md：6.0 删除的 wolfSSL 相关选项，Kconfig 不在 IDF 稀疏树里"
+"esp_encrypted_img" = "idf-extra-components 仓库里的组件（pre_encrypted_ota 例程 5.5 起移过去），IDF 树里没有"
+"esp_lcd_nt35510" = "托管组件 espressif/esp_lcd_nt35510，6.0 起移出 IDF"
+"esp_eth_w5500" = "托管组件 espressif/esp_eth_w5500（esp-eth-drivers 仓库），6.0 起移出 IDF"
+"twai_driver_delete" = "known-pitfalls.md 坑 465：反例，这个 API 从来不存在（旧驱动是 twai_driver_uninstall，新驱动是 twai_node_delete）"
+"esp_core_dump_partition_and_size_get" = "idf-migration-v6.md：6.0 迁移指南原文的函数名，两版公开头文件里都没有，文中已注明"
+"esp_usb_cdc_romconsole" = "idf-migration-v6.md：6.0 迁移指南原文的组件名（少一个下划线），源码树目录是 esp_usb_cdc_rom_console，文中已注明"
 
 [ignore_prefix]
 # 工程自有的函数与变量（以官方前缀开头，按前缀豁免并注明文档）

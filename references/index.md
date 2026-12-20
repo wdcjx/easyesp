@@ -6,6 +6,7 @@
 | 文件 | 何时读 |
 |---|---|
 | `references/esp-idf-basics.md` | **IDF 轨每次生成前**：工程解剖/构建闭环/错误处理范式/组件模型/分区表/menuconfig |
+| `references/chip-boundary-new-chips.md` | **目标不是老三件时先读**：36 项外设能力 × 13 芯片矩阵 / 逐芯片 strapping / 三个框架的版本下限 / 选型规则（v6.1.1 源码级，未上板实测） |
 | `references/chip-family-notes.md` | **确认芯片先读**：三芯片内核与外设对照/工具链前缀/模组命名 |
 | `references/gpio-pinout-guide.md` | **分配任何引脚先读**：禁区总表/默认脚表/ADC 映射/安全引脚推荐 |
 | `references/isr-and-concurrency-rules.md` | 写中断/共享数据时：上下文分类/IRAM_ATTR/临界区/ISR 模板 |
@@ -16,6 +17,7 @@
 | `references/arduino-track.md` | **Arduino 轨每次生成前**：轨道选择/loopTask/2.x→3.x 迁移/映射表 |
 | `references/ble-hid-arduino.md` | BLE HID 键盘/外设（Arduino 轨）：初始化铁律序列/报告描述符/断连重广播/2.x→3.x 迁移 |
 | `references/realtime-control.md` | 高频控制环（飞控/平衡/节拍器）：节拍源/超级循环/IMU 校准/互补滤波/PID/混控/安全状态机 |
+| `references/idf-migration-v6.md` | **目标是 ESP-IDF 6.x、或要把 5.3.1 工程升上去时先读**：逐域「旧 → 新」改法 / 默认值变化 / 迁移顺序 / 补丁线行为变化（5.4–6.1.1）；坑 #424–465 |
 | `references/iot-gateway-patterns.md` | MQTT 生产化网关：多环境配置/连接编排/发布防御/millis 回绕/命令分发/掉电回放 |
 | `references/voice-assistant-xiaozhi.md` | 语音 AI 助手（xiaozhi 转写）：安装构建/设备状态机/WebSocket+MQTT/UDP 协议/AFE 音频管线/板级工厂/防变砖 OTA |
 | `references/sensor-max30102.md` | MAX30102 心率血氧：接线/寄存器初始化序列/FIFO 格式/AMPD 心率/R 比值 SpO2/量纲陷阱 |
@@ -47,9 +49,9 @@
 | `references/ulp-riscv-coprocessor.md` | **ULP 协处理器/深睡采样/触摸唤醒/C6 LP core**：芯片差异矩阵/开发模型/唤醒源矩阵/ULP 侧 API/主核 API/构建 Kconfig/C6 迁移/13 坑 |
 | `references/classic-bt-a2dp.md` | **经典蓝牙/蓝牙音箱/A2DP Sink**（仅 ESP32）：能力矩阵/初始化顺序/事件与数据流/data_cb→ringbuf→I2S 解耦/采样率重配/发现配对/9 坑 |
 | `references/idf-camera-driver.md` | **IDF 轨 esp32-camera 驱动内部/帧池 DMA/PSRAM 矩阵**：分层/初始化序/config 全字段/帧缓存与丢帧/JPEG 双语义/探测链 PID/16 坑 |
-| `references/symptom-quickref.md` | 故障排查：Guru Meditation 解码/addr2line/WDT 报文/复位原因 + 症状→编号全量映射（§8 基础类 1–35 / §9 实战工程类 36–223 / §9.18 SPI 屏类 224–226 / §9.19 写字机类 227–238 / §9.20 LTE 短信寻呼机类 239–250 / §9.21 消费云控类 251–256 / §9.22 以太网类 257–266 / §9.23 USB-OTG/TinyUSB 类 267–278 / §9.24 ESP-NOW Mesh 组网类 279–300 / §9.25 量产安全类 301–320 / §9.26 ADC/传感器文档校准类 321 / §9.27 IDF 轨 NimBLE/GATT 类 322–335 / §9.28 ULP 协处理器类 336–348 / §9.29 经典蓝牙 A2DP 类 349–357 / §9.30 esp32-camera 驱动类 358–373、Matter/Thread 类 374–387、Core Dump 取证类 388–397、边缘 AI/ESP-DL 类 398–407、ESP_PM/Light Sleep 类 408–415、esp_console REPL 类 416–423） |
+| `references/symptom-quickref.md` | 故障排查：Guru Meditation 解码/addr2line/WDT 报文/复位原因 + 症状→编号全量映射（§8 基础类 1–35 / §9 实战工程类 36–223 / §9.18 SPI 屏类 224–226 / §9.19 写字机类 227–238 / §9.20 LTE 短信寻呼机类 239–250 / §9.21 消费云控类 251–256 / §9.22 以太网类 257–266 / §9.23 USB-OTG/TinyUSB 类 267–278 / §9.24 ESP-NOW Mesh 组网类 279–300 / §9.25 量产安全类 301–320 / §9.26 ADC/传感器文档校准类 321 / §9.27 IDF 轨 NimBLE/GATT 类 322–335 / §9.28 ULP 协处理器类 336–348 / §9.29 经典蓝牙 A2DP 类 349–357 / §9.30 esp32-camera 驱动类 358–373、Matter/Thread 类 374–387、Core Dump 取证类 388–397、边缘 AI/ESP-DL 类 398–407、ESP_PM/Light Sleep 类 408–415、esp_console REPL 类 416–423、ESP-IDF 6.x 迁移类 424–465） |
 | `references/self-update.md` | 自更新操作手册：宿主目录（codex/claude/dsh）定位、三种安装形态更新命令（git pull / npx skills update / DSH 重装）、验证与版本汇报、失败处置 |
-| `references/known-pitfalls.md` | 纪律模式坑位申报：423 条 症状/根因/修法（含实战项目类 36–53、传感器类 54–61、语音 AI 类 62–71、电机控制类 72–81、量产手册类 82–93、教育机器人类 94–101、MicroPython 商用类 102–115、Modbus 主机类 116–124、BLE 小程序外设类 125–138、POV 风扇屏类 139–153、ESP32-CAM 双机类 154–165、Wi-Fi NAT 中继类 166–173、IoT 浇水类 174–187、摄像头 IDF 轨类 188–193、力反馈旋钮类 194–203、掌机/多 App 模拟器类 204–215、量产烧录/分发类 216–223、SPI 屏驱动类 224–226、写字机/闭环运动控制类 227–238、LTE 短信寻呼机类 239–250、消费云控/巴法云类 251–256、以太网类 257–266、USB-OTG/TinyUSB 类 267–278、ESP-NOW Mesh 组网（FDRS）类 279–300、量产安全类 301–320、ADC/传感器文档校准类 321、NimBLE/GATT 类 322–335、ULP 协处理器类 336–348、经典蓝牙 A2DP 类 349–357、esp32-camera 驱动类 358–373、Matter/Thread 类 374–387、Core Dump 取证类 388–397、边缘 AI/ESP-DL 类 398–407、ESP_PM/Light Sleep 类 408–415、esp_console REPL 类 416–423） |
+| `references/known-pitfalls.md` | 纪律模式坑位申报：465 条 症状/根因/修法（含实战项目类 36–53、传感器类 54–61、语音 AI 类 62–71、电机控制类 72–81、量产手册类 82–93、教育机器人类 94–101、MicroPython 商用类 102–115、Modbus 主机类 116–124、BLE 小程序外设类 125–138、POV 风扇屏类 139–153、ESP32-CAM 双机类 154–165、Wi-Fi NAT 中继类 166–173、IoT 浇水类 174–187、摄像头 IDF 轨类 188–193、力反馈旋钮类 194–203、掌机/多 App 模拟器类 204–215、量产烧录/分发类 216–223、SPI 屏驱动类 224–226、写字机/闭环运动控制类 227–238、LTE 短信寻呼机类 239–250、消费云控/巴法云类 251–256、以太网类 257–266、USB-OTG/TinyUSB 类 267–278、ESP-NOW Mesh 组网（FDRS）类 279–300、量产安全类 301–320、ADC/传感器文档校准类 321、NimBLE/GATT 类 322–335、ULP 协处理器类 336–348、经典蓝牙 A2DP 类 349–357、esp32-camera 驱动类 358–373、Matter/Thread 类 374–387、Core Dump 取证类 388–397、边缘 AI/ESP-DL 类 398–407、ESP_PM/Light Sleep 类 408–415、esp_console REPL 类 416–423、ESP-IDF 6.x 迁移类 424–465） |
 | `references/matter-thread.md` | 何时读：Matter/Thread、智能家居生态接入、ESP32-C6；esp-matter 节点/端点/属性/BR 组网精读 |
 | `references/core-dump-forensics.md` | 何时读：crash 后回捞、core dump、espcoredump、量产故障取证；flash 转存与解析精读 |
 | `references/edge-ai-espdl.md` | 何时读：边缘 AI、ESP-DL、模型量化部署、TFLite-Micro；`.espdl` 部署与内存预算精读 |

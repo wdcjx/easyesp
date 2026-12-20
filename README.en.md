@@ -10,11 +10,11 @@
 
 [中文](README.md) | English
 
-An ESP32 firmware-development knowledge skill for AI agents: **dual-track** (ESP-IDF 5.3.x primary + Arduino arduino-esp32 3.x secondary), **three-chip coverage** (classic ESP32 / ESP32-S3 / ESP32-C3), with a code-discipline checker and a knowledge-distillation loop.
+An ESP32 firmware-development knowledge skill for AI agents: **dual-track** (ESP-IDF 5.3.x primary + Arduino arduino-esp32 3.x secondary), **three-chip coverage** (classic ESP32 / ESP32-S3 / ESP32-C3), with a code-discipline checker and a knowledge-distillation loop; plus an **ESP-IDF 6.x migration map** (from the v6.1.1 source tree) and a **new-chip capability matrix** (C2/C5/C6/C61/H2/H21/P4, 36 capabilities × 13 chips).
 
 Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded-programming)): it upgrades "can generate code" into "generates code following veteran discipline and can self-check it statically". Versioned releases: [CHANGELOG](CHANGELOG.md) · [Releases](https://github.com/wdcjx/easyesp/releases). Once installed, the agent can upgrade itself on the single phrase "update easyesp skill" (see [Installation](#installation)).
 
-> Status: documentation-aligned distillation (not board-verified; APIs aligned with ESP-IDF 5.3.x / arduino-esp32 3.x official docs) **plus** real-world project distillation (BLE HID, real-time control, IoT gateway, voice AI assistant (xiaozhi), MAX30102 heart-rate/SpO2, motor control & CAN (FOC wheel-legged), Mind+ educational robot (Ruilon ESP32-E), MicroPython commercial env controller, RS-485 Modbus RTU master, BLE + WeChat mini-program peripheral, POV bare-eye 3D fan display, ESP32-CAM dual-MCU cart, Wi-Fi NAT relay router, IoT watering controller, ESP-IDF camera streaming, haptic knob, multi-app handheld emulator, production flashing package, writer-robot motion platform, LTE SMS pager, Bemfa cloud switch — 21 project docs + I2S audio recipe aggregate + Ethernet RMII write-up + USB-OTG/TinyUSB official-repo deep read + ESP-NOW Mesh (FDRS) + production security + Matter/Thread + core dump forensics + ESP-DL edge AI + ESP_PM light sleep + esp_console REPL, **50 docs in total**) and pitfall entries #36–81, #94–223, #227–256, #322–423. The project docs originate from source projects that were flashed and ran on real hardware (transcribed, not re-tested); #322–423 are official source-code deep reads. Every generation must state "not compiled or board-verified" and give a verification path (`idf.py build` → `flash` → `monitor`).
+> Status: documentation-aligned distillation (not board-verified; APIs aligned with ESP-IDF 5.3.x / arduino-esp32 3.x official docs) **plus** real-world project distillation (BLE HID, real-time control, IoT gateway, voice AI assistant (xiaozhi), MAX30102 heart-rate/SpO2, motor control & CAN (FOC wheel-legged), Mind+ educational robot (Ruilon ESP32-E), MicroPython commercial env controller, RS-485 Modbus RTU master, BLE + WeChat mini-program peripheral, POV bare-eye 3D fan display, ESP32-CAM dual-MCU cart, Wi-Fi NAT relay router, IoT watering controller, ESP-IDF camera streaming, haptic knob, multi-app handheld emulator, production flashing package, writer-robot motion platform, LTE SMS pager, Bemfa cloud switch — 21 project docs + I2S audio recipe aggregate + Ethernet RMII write-up + USB-OTG/TinyUSB official-repo deep read + ESP-NOW Mesh (FDRS) + production security + Matter/Thread + core dump forensics + ESP-DL edge AI + ESP_PM light sleep + esp_console REPL, + ESP-IDF 6.x migration map + new-chip capability boundary (v6.1.1 source tree and release notes), **52 docs in total**) and pitfall entries #36–81, #94–223, #227–256, #322–465. The project docs originate from source projects that were flashed and ran on real hardware (transcribed, not re-tested); #322–465 are official source-code deep reads. Every generation must state "not compiled or board-verified" and give a verification path (`idf.py build` → `flash` → `monitor`).
 
 ## Capabilities
 
@@ -25,7 +25,8 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 | Complete project generation | Produces a full compilable project (main + CMakeLists + sdkconfig.defaults + partition table) from requirements (chip / module / peripherals / framework) |
 | Dual-track framework | ESP-IDF 5.3.x primary (idf.py loop / component model / menuconfig / partition table); Arduino secondary (library management and 2.x→3.x migration) |
 | Three-chip adaptation | Core/peripheral differences between classic ESP32 / ESP32-S3 / ESP32-C3 + pin-constraint checks (strapping / input-only / flash-pin / ADC channels) |
-| Chip-family boundary | C6/C5/H2/H21/H4/C61/S31/P4 are declared as boundaries only (family table + not-distilled flags); no fake support, no invented differences |
+| Chip-family boundary | C6/C5/H2/H21/H4/C61/S31/P4: a 36-capability × 13-chip matrix, a per-chip strapping table and minimum versions per framework, all read from the v6.1.1 source; features not distilled are flagged — no fake support, no invented differences |
+| IDF 6.x migration map | `idf-migration-v6.md`: old → new per domain (build / system / peripherals / storage / provisioning / security / network / wireless), changed defaults, migration order, patch-line behaviour changes (5.4–6.1.1); pitfalls #424–465 |
 
 **Domain recipes** (references routed by scenario)
 
@@ -66,11 +67,11 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 | Capability | Description |
 |---|---|
 | Static discipline checks | `validate_esp_generated.py`: 16 rule classes — IRAM_ATTR / FromISR / critical-section direction / stack bytes / NVS-before-WiFi / BLE API in ISR / task-callback blocking / Arduino loop / MANIFEST pin declarations / legacy driver APIs (pitfall #101) / RS-485 DE timing (pitfall #120) |
-| Doc symbol check | `verify_symbols.py`: every API name, Kconfig name and header path cited by the 50 domain docs and SKILL.md is checked against an ESP-IDF v5.3.1 tree pinned by commit (incl. the NimBLE / esp-mqtt submodules and the managed-component repos the docs cite); any unverified name or stale exemption fails the run, and every exemption needs a reason |
-| Real compile CI | `build.yml`: `espressif/idf:v5.3.1` container runs `idf.py build` on examples (esp32/S3/C3 targets) + arduino-cli 1.5.1 (core 3.3.12 pinned) on three boards; monthly cron catches upstream drift |
+| Doc symbol check | `verify_symbols.py`: every API name, Kconfig name and header path cited by the 52 domain docs and SKILL.md is checked against an ESP-IDF v5.3.1 tree pinned by commit (incl. the NimBLE / esp-mqtt submodules and the managed-component repos the docs cite), while the new names in the 6.x migration doc are checked against a v6.1.1 tree as well; any unverified name or stale exemption fails the run, and every exemption needs a reason |
+| Real compile CI | `build.yml`: `espressif/idf:v5.3.1` container runs `idf.py build` on examples (esp32/S3/C3 targets) + arduino-cli 1.5.1 (core 3.3.12 pinned) on three boards; monthly cron catches upstream drift; the `idf-v6` job builds the same example (esp32/S3/C3/C6) in an `espressif/idf:v6.1.1` container |
 | Supply-chain pinning | All actions in three workflows pinned to commit SHAs (arduino/setup-arduino-cli's `@v2` is a moving branch — pinned to v2.1.0); `.gitattributes` normalizes line endings; versions in `CHANGELOG.md` |
 | Pin declaration manifest | A `/* === EASYESP MANIFEST V1 === */` block (target/pins) at the top of the main file; the checker verifies declaration↔code consistency: chip pin existence / one function per pin / all used pins declared |
-| 423-entry pitfall list | Symptom→root-cause→fix three-column table: power / strapping / concurrency / networking / real-world projects / sensors / voice AI / motor control / production manual / educational robotics / MicroPython commercial / Modbus master / BLE mini-program / POV fan / ESP32-CAM cart / Wi-Fi NAT relay / IoT watering / camera IDF track / haptic knob / handheld emulator / production flashing / SPI displays / writer-robot motion / LTE SMS pager / Bemfa cloud / Ethernet / USB-OTG TinyUSB / ESP-NOW Mesh FDRS / production security / Matter Thread / core dump / edge AI ESP-DL / ESP_PM light sleep / esp_console REPL |
+| 465-entry pitfall list | Symptom→root-cause→fix three-column table: power / strapping / concurrency / networking / real-world projects / sensors / voice AI / motor control / production manual / educational robotics / MicroPython commercial / Modbus master / BLE mini-program / POV fan / ESP32-CAM cart / Wi-Fi NAT relay / IoT watering / camera IDF track / haptic knob / handheld emulator / production flashing / SPI displays / writer-robot motion / LTE SMS pager / Bemfa cloud / Ethernet / USB-OTG TinyUSB / ESP-NOW Mesh FDRS / production security / Matter Thread / core dump / edge AI ESP-DL / ESP_PM light sleep / esp_console REPL / ESP-IDF 6.x migration |
 | Symptom quick reference | Guru Meditation dump / watchdog / reset reasons / Wi-Fi disconnect codes → three-step localization |
 | Production readiness | Memory leaks & fragmentation / stack watermark / weak-network throttling / OTA production rules / 12-item pre-production checklist |
 | Verification ladder & completion contract | Seven rungs: doc-aligned → static check → compiled → flashed → boot confirmed → functionally tested → field-verified; deliverables reported item by item (changes / checks actually run / device actions / observed behavior / assumptions); exact target confirmed and authorized before flashing or eFuse changes |
@@ -81,12 +82,12 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 |---|---|
 | `SKILL.md` | Skill entry: mode routing, six-step workflow, 11 hard constraints, self-check list, project-archetype routing table |
 | `package.json` + `cordis.patch.yml` + `lib/index.js` | DSH plugin package: `dsh.bundle.patch` registers a skill provider that reads the root `SKILL.md` with the package root as resource base (zero npm dependencies, no build step) |
-| `references/` | 50 knowledge documents (full list below) |
+| `references/` | 52 knowledge documents (full list below) |
 | `templates/` | `main_idf.c` (IDF skeleton with EASYESP MANIFEST V1 pin block), `main_arduino.ino` (Arduino skeleton), `sdkconfig.defaults` (config baseline), `reference-skeleton.md` (standard reference-doc skeleton to copy) |
 | `scripts/validate_esp_generated.py` | Discipline checker: IRAM_ATTR/FromISR/critical-section direction/stack bytes/NVS-before-WiFi/BLE API in ISR/BLE callback blocking/Arduino loop/MANIFEST pin-declaration checks etc.; must have zero `VIOLATION`s before delivery; pure Python stdlib, no third-party deps |
 | `scripts/detect_esp_project.py` | Read-only project detector: target/flash/partition table/OTA/component deps/IDF·Arduino·MicroPython track/encoding/conflicts + validator command; output envelope shared with embed's detect_mcu_project.py |
 | `scripts/check_eval_answer.py` | Mechanical answer-signal checker (byte-identical to embed): `answer_signals` substring/alternatives, `review_signals` for human review, `--self-test` |
-| `scripts/verify_symbols.py` | Doc symbol check: API names / Kconfig names / header paths cited by references/*.md and SKILL.md against an ESP-IDF v5.3.1 tree; scope and exemptions live in `scripts/verify_symbols.toml`; exit 0 all pass, 1 unverified names, 2 environment problem
+| `scripts/verify_symbols.py` | Doc symbol check: API names / Kconfig names / header paths cited by references/*.md and SKILL.md against an ESP-IDF v5.3.1 tree (6.x names also against v6.1.1); scope and exemptions live in `scripts/verify_symbols.toml`; exit 0 all pass, 1 unverified names, 2 environment problem
 | `scripts/fetch_verify_refs.py` | Fetches the reference source trees the check needs, pinned by commit (sparse checkout, ~132 MB); `--run` verifies right after fetching; retries on dropped connections and stops early if 3 trees in a row can't connect |
 | `scripts/ci_check.py` | CI regression: 12 validator samples + cross-file manifest three-dir baseline + rule unit tests + evals.json contract + detector tests/smoke + resource-table/pitfall-numbering/doc-count + version and skill-contract assertions + symbol checker / fetch script unit tests |
 | `examples/blink_uart_demo/` | Complete minimal compilable IDF project (blink + logging; idf.py build on three CI targets) |
@@ -94,20 +95,22 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 | `tests/bad_sample*.c*` | Deliberately violating negative samples (BLE, MANIFEST, RS-485 DE timing, esp_event blocking), used for checker self-tests |
 | `tests/evals.json` | Skill behaviour contract (same schema as embed): 10 generation + 6 negative/boundary + 3 danger (erase/eFuse/Secure Boot) cases; `check_eval_answer.py` judges answer signals per case |
 | `tests/test_detect_esp_project.py` | Detector unit tests: target/flash/partition overflow and overlap/target conflict/Arduino/MicroPython/encoding |
-| `tests/rule_snippets/` + `tests/run_rule_tests.py` | Rule-level unit tests: one minimal snippet per R1–R15/M1–M6 rule, asserting the rule ID fires and no R0 (message wording vs RULE_TABLE mismatch alerts immediately) |
+| `tests/rule_snippets/` + `tests/run_rule_tests.py` | Rule-level unit tests: one minimal snippet per rule, asserting the rule ID fires and no R0 (message wording vs RULE_TABLE mismatch alerts immediately); R16 runs with `--idf-version` 6 plus a contract that the default 5.3 mode never reports R16 |
+| `tests/test_r16_against_tree.py` | R16 table self-check: every "removed / deprecated in 6.x" name in the validator is re-verified against a full ESP-IDF source tree (`--idf <tree>`) — removed names must have zero hits, deprecated ones must carry a deprecated attribute or a header-level `#warning`; re-run by the idf-v6 CI job whenever examples / tests / the validator change |
 | `tests/manifest_ok/` `tests/project_conflict/` `tests/target_conflict/` | Cross-file aggregation samples: positive/negative cases for multi-component pin conflict (M5) and target conflict (M6) |
 | `.github/` | CI workflows (ci.yml static regression + doc symbol check, build.yml real compilation), traffic recording (traffic-record.yml), issue templates (bug report / knowledge suggestion) |
 | `ROADMAP.md` | Distillation progress and next-batch topics |
 | `CONTRIBUTING.md` | Contribution guide: doc conventions, validator discipline, distillation workflow |
 
 <details>
-<summary><b>All 50 documents under references/</b> (plus index.md full index; click to expand)</summary>
+<summary><b>All 52 documents under references/</b> (plus index.md full index; click to expand)</summary>
 
 | Document | Content |
 |---|---|
-| `index.md` | Full resource index (50 docs + templates/scripts/examples/tests "when to read" index, moved out of SKILL.md in v1.4.0) |
+| `index.md` | Full resource index (52 docs + templates/scripts/examples/tests "when to read" index, moved out of SKILL.md in v1.4.0) |
 | `esp-idf-basics.md` | IDF project loop: layout / CMake component model / idf.py commands / menuconfig / partitions / logging |
 | `arduino-track.md` | Arduino track: installation / library management / API mapping to IDF / applicability boundaries |
+| `chip-boundary-new-chips.md` | New-chip capability boundary (from the v6.1.1 source): 36-capability × 13-chip matrix / per-chip strapping / minimum versions per framework / selection rules (source-level, not board-verified) |
 | `chip-family-notes.md` | Three-chip differences: cores / peripherals / memory / USB / selection cheatsheet |
 | `gpio-pinout-guide.md` | Pin allocation: strapping restrictions / input-only / flash pins / ADC channel mapping |
 | `isr-and-concurrency-rules.md` | Interrupt discipline: IRAM_ATTR / FromISR / critical-section direction / volatile / queues |
@@ -117,6 +120,7 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 | `wifi-networking.md` | Wi-Fi full stack: STA/AP/event maching/ESP-NOW/MQTT/HTTP/OTA rollback |
 | `ble-hid-arduino.md` | BLE HID keyboard: init sequence / report descriptor / re-advertising after disconnect / 2.x-3.x migration |
 | `realtime-control.md` | Real-time control: tick source / super-loop / IMU calibration / complementary filter / PID / mixing / safety state machine |
+| `idf-migration-v6.md` | ESP-IDF 6.x migration map (official migration guides transcribed from the v6.1.1 source tree): per-domain fixes + changed defaults + migration order + patch-line behaviour changes (5.4–6.1.1); not compiled under 6.x except the CI example |
 | `iot-gateway-patterns.md` | IoT gateway: multi-environment config / productionized PubSubClient / command dispatch / power-loss replay |
 | `voice-assistant-xiaozhi.md` | Voice AI assistant (xiaozhi transcription): build / device state machine / WebSocket protocol / AFE audio pipeline / board factory / brick-proof OTA |
 | `sensor-max30102.md` | MAX30102 heart-rate/SpO2: wiring / register init sequence / FIFO / AMPD heart rate / R-ratio SpO2 |
@@ -144,8 +148,8 @@ Companion to the author's STM32 skill ([embed](https://github.com/wdcjx/Embedded
 | `secure-boot-flash-encryption.md` | Production security quartet (esp-idf examples/security + esp_secure_cert_mgr deep read): Secure Boot V2 chain / flash-encryption production commands / NVS encryption two routes / Key Manager RSA-DS / JTAG three-level disable & RMA / factory-provisioned certificate TLV / 20 pitfalls |
 | `production-readiness.md` | Production engineering discipline: memory leaks & fragmentation / stack watermark / weak-network throttling / OTA rules / low-power layering / pre-production checklist |
 | `power-and-sleep.md` | Low power: deep-sleep paradigm / wake sources / RTC memory / gpio_hold |
-| `symptom-quickref.md` | Symptom quick reference: Guru Meditation/WDT/reset reasons/connection error codes → three-step localization; symptom→pitfall-number full mapping #1–423 |
-| `known-pitfalls.md` | 423 pitfalls: power/strapping/concurrency/network/real projects/sensors/voice AI/motor control/production manual/educational robotics/MicroPython commercial/Modbus master/BLE mini-program/POV fan/ESP32-CAM cart/Wi-Fi NAT relay/IoT watering/camera IDF track/haptic knob/handheld emulator/production flashing/SPI displays/writer-robot motion/LTE SMS pager/Bemfa cloud/Ethernet/USB-OTG TinyUSB/ESP-NOW Mesh FDRS/production security/Matter Thread/core dump/edge AI ESP-DL/ESP_PM light sleep/esp_console REPL — symptom→root cause→fix |
+| `symptom-quickref.md` | Symptom quick reference: Guru Meditation/WDT/reset reasons/connection error codes → three-step localization; symptom→pitfall-number full mapping #1–465 |
+| `known-pitfalls.md` | 465 pitfalls: ESP-IDF 6.x migration/ power/strapping/concurrency/network/real projects/sensors/voice AI/motor control/production manual/educational robotics/MicroPython commercial/Modbus master/BLE mini-program/POV fan/ESP32-CAM cart/Wi-Fi NAT relay/IoT watering/camera IDF track/haptic knob/handheld emulator/production flashing/SPI displays/writer-robot motion/LTE SMS pager/Bemfa cloud/Ethernet/USB-OTG TinyUSB/ESP-NOW Mesh FDRS/production security/Matter Thread/core dump/edge AI ESP-DL/ESP_PM light sleep/esp_console REPL — symptom→root cause→fix |
 | `self-update.md` | Self-update handbook: host-directory discovery (codex/claude/dsh), per-install-form update commands (git pull / npx skills update / DSH reinstall), verification & version report, failure handling, boundaries |
 | `idf-ble-nimble.md` | IDF-track NimBLE/GATT: chip matrix / integration lifecycle / table-driven services / count-start resource model / EXT_ADV / security binding / 13 pitfalls (esp-nimble official source deep read, not board-verified) |
 | `ulp-riscv-coprocessor.md` | ULP-RISC-V (S2/S3) & LP core (C6): chip differences / development model / wake-source matrix / ULP APIs / build Kconfig / 13 pitfalls (official source deep read) |
@@ -196,9 +200,10 @@ Once installed, mentioning ESP32 / ESP-IDF / Arduino / WiFi / blink and similar 
 - **Checker self-test**: `python scripts/validate_esp_generated.py tests/bad_sample_isr.c tests/bad_sample_task.c tests/bad_sample_ble.cpp tests/manifest_bad_sample.c tests/bad_sample_rs485.c tests/bad_sample_esp_event.c` (must FAIL), then `templates/main_idf.c tests/good_sample_ble.cpp tests/manifest_good_sample.c examples/blink_uart_demo/main/blink_uart_demo.c examples/arduino_blink_uart/arduino_blink_uart.ino` (must PASS); structured output via `--format json` (rule ID / line / severity).
 - **Retrofit an existing project**: run `python scripts/detect_esp_project.py <dir> --json` first to read target / flash / partition table / component deps / conflicts, then cross-check the report.
 - **Eval contract**: `python scripts/check_eval_answer.py --self-test`; judge live answers with the `<eval_id>.md` convention in `evals/README.md`.
-- **Rule-level unit tests**: `python tests/run_rule_tests.py` (28 rule cases + 2 contract cases: one minimal snippet per R1–R15/M1–M6 rule).
+- **Rule-level unit tests**: `python tests/run_rule_tests.py` (29 rule cases + 3 contract cases: one minimal snippet per rule; R16 runs with `--idf-version` 6).
+- **R16 table self-check**: `python tests/test_r16_against_tree.py --idf <ESP-IDF source tree>` (needs a full checkout; the idf-v6 CI job uses `$IDF_PATH` inside the container, once on the esp32 target).
 - **Full CI regression**: `python scripts/ci_check.py` (12 validator samples + cross-file three directories + rule unit tests + consistency checks — same as GitHub Actions ci.yml; build.yml additionally compiles for real).
-- **Doc symbol check** (needs network, ~15 min the first time): `python scripts/fetch_verify_refs.py --run` — fetches ESP-IDF v5.3.1 and the managed-component trees pinned by commit, then verifies the docs; drop `--run` to fetch only.
+- **Doc symbol check** (needs network; about 20 seconds on a CI runner, minutes to tens of minutes on a slow link): `python scripts/fetch_verify_refs.py --run` — fetches ESP-IDF v5.3.1, v6.1.1 and the managed-component trees pinned by commit, verifies the docs, then re-checks the validator's R16 table against the v6.1.1 tree; drop `--run` to fetch only.
 
 ## Contributing
 

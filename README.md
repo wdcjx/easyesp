@@ -10,10 +10,10 @@
 [![clones](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwdcjx%2Feasyesp%2Fmain%2Fdocs%2Ftraffic.json&query=%24.clones.total&label=total%20clones&color=brightgreen)](https://github.com/wdcjx/easyesp/blob/main/docs/traffic_summary.md)
 [![unique cloners](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwdcjx%2Feasyesp%2Fmain%2Fdocs%2Ftraffic.json&query=%24.clones.uniques&label=unique%20cloners&color=blue)](https://github.com/wdcjx/easyesp/blob/main/docs/traffic_summary.md)
 
-面向 AI agent 的 ESP32 固件开发知识技能：**双轨框架**（ESP-IDF 5.3.x 主轨 + Arduino arduino-esp32 3.x 副轨）、**三芯片覆盖**（经典 ESP32 / ESP32-S3 / ESP32-C3），带工程纪律检查器与沉淀机制。
+面向 AI agent 的 ESP32 固件开发知识技能：**双轨框架**（ESP-IDF 5.3.x 主轨 + Arduino arduino-esp32 3.x 副轨）、**三芯片覆盖**（经典 ESP32 / ESP32-S3 / ESP32-C3），带工程纪律检查器与沉淀机制；另有 **ESP-IDF 6.x 迁移对照**（v6.1.1 源码）与**新芯片能力边界矩阵**（C2/C5/C6/C61/H2/H21/P4，36 项 × 13 芯片）。
 对标同作者的 STM32 技能（[embed](https://github.com/wdcjx/Embedded-programming)），把"能生成代码"升级为"能按老手纪律生成代码并静态自检"。版本化发布：[CHANGELOG](CHANGELOG.md) · [Releases](https://github.com/wdcjx/easyesp/releases)；已安装的技能可让 agent 一句「更新 easyesp 技能」完成升级（见[安装](#安装)节）。
 
-> 状态：文档对齐沉淀（未上板实测；API 对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档；含《ESP32 软件开发避坑手册（量产级）》文档沉淀）**＋** 实战工程沉淀（BLE HID / 实时控制 / IoT 网关 / 语音 AI 助手（xiaozhi） / MAX30102 心率血氧 / 电机控制与 CAN（FOC 轮腿） / Mind+ 教育机器人（瑞龙 ESP32-E） / MicroPython 商用环境控制器（env-controller） / RS-485 Modbus RTU 主机（tiny485-mbrtu） / BLE+微信小程序外设（cw_esp32_ble_weapp） / POV 裸眼 3D 风扇屏（3-d-bare-eye-fan-screen） / ESP32-CAM 双机智能小车（stm32-car-project） / Wi-Fi NAT 中继路由（esp32s3-wifi-relay） / IoT 浇水控制器（esp32-watering） / ESP-IDF 摄像头图传（esp-idf-camera） / 力反馈旋钮（super_knob） / 多 App 模拟器掌机（retro-go on ESP32-S3） / 量产烧录分发包（ESP32-C3 无线音频收发器） / 写字机器人闭环运动平台（3-DIM-Motion-Platform-ESP32）/ LTE 短信寻呼机（EDA-Pager）/ 巴法云智能开关（esp_usb_hub）二十一份实战文档 + I2S 音频配方聚合档 + 以太网 RMII 转写（pocket-dial）+ USB-OTG/TinyUSB 官方仓库精读（espressif/esp-usb）+ ESP-NOW Mesh 组网精读（timmbogner/Farm-Data-Relay-System）+ 量产安全四件套精读（esp-idf examples/security + esp_secure_cert_mgr）+ Matter/Thread 精读（esp-matter 官方仓库）+ Core Dump 取证精读（IDF v5.3.1 espcoredump 组件源码）+ ESP-DL 边缘 AI 精读（espressif/esp-dl）+ ESP_PM/Light Sleep 精读（esp_pm 组件 + 官方例程）+ esp_console REPL 精读（console 组件 + 官方例程），共 50 份）与坑清单 #36–81、#94–223、#227–256、#322–423，源自已上板运行的源工程（#322–423 后段为官方源码精读），转写未二次复测；另 SPI 屏驱动配方为库内五工程屏事实聚合（坑 #224–226），以太网 #257–266、USB-OTG/TinyUSB #267–278、ESP-NOW Mesh 组网（FDRS）#279–300 与量产安全 #301–320 与 ADC/传感器文档校准 #321 为源码精读类（未上板复测）。
+> 状态：文档对齐沉淀（未上板实测；API 对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档；含《ESP32 软件开发避坑手册（量产级）》文档沉淀）**＋** 实战工程沉淀（BLE HID / 实时控制 / IoT 网关 / 语音 AI 助手（xiaozhi） / MAX30102 心率血氧 / 电机控制与 CAN（FOC 轮腿） / Mind+ 教育机器人（瑞龙 ESP32-E） / MicroPython 商用环境控制器（env-controller） / RS-485 Modbus RTU 主机（tiny485-mbrtu） / BLE+微信小程序外设（cw_esp32_ble_weapp） / POV 裸眼 3D 风扇屏（3-d-bare-eye-fan-screen） / ESP32-CAM 双机智能小车（stm32-car-project） / Wi-Fi NAT 中继路由（esp32s3-wifi-relay） / IoT 浇水控制器（esp32-watering） / ESP-IDF 摄像头图传（esp-idf-camera） / 力反馈旋钮（super_knob） / 多 App 模拟器掌机（retro-go on ESP32-S3） / 量产烧录分发包（ESP32-C3 无线音频收发器） / 写字机器人闭环运动平台（3-DIM-Motion-Platform-ESP32）/ LTE 短信寻呼机（EDA-Pager）/ 巴法云智能开关（esp_usb_hub）二十一份实战文档 + I2S 音频配方聚合档 + 以太网 RMII 转写（pocket-dial）+ USB-OTG/TinyUSB 官方仓库精读（espressif/esp-usb）+ ESP-NOW Mesh 组网精读（timmbogner/Farm-Data-Relay-System）+ 量产安全四件套精读（esp-idf examples/security + esp_secure_cert_mgr）+ Matter/Thread 精读（esp-matter 官方仓库）+ Core Dump 取证精读（IDF v5.3.1 espcoredump 组件源码）+ ESP-DL 边缘 AI 精读（espressif/esp-dl）+ ESP_PM/Light Sleep 精读（esp_pm 组件 + 官方例程）+ esp_console REPL 精读（console 组件 + 官方例程），、ESP-IDF 6.x 迁移对照 + 新芯片能力边界（v6.1.1 源码树与各版本 release notes 精读），共 52 份）与坑清单 #36–81、#94–223、#227–256、#322–465，源自已上板运行的源工程（#322–465 为官方源码精读与迁移指南转写），转写未二次复测；另 SPI 屏驱动配方为库内五工程屏事实聚合（坑 #224–226），以太网 #257–266、USB-OTG/TinyUSB #267–278、ESP-NOW Mesh 组网（FDRS）#279–300 与量产安全 #301–320 与 ADC/传感器文档校准 #321 为源码精读类（未上板复测）。
 > 每次生成都应声明"未经编译与上板验证"，并给出验证路径（idf.py build → flash → monitor）。
 
 ## 能力列表
@@ -25,7 +25,8 @@
 | 完整工程生成 | 按需求（芯片 / 模组 / 外设 / 框架）产出 main + CMakeLists + sdkconfig.defaults + 分区表的完整可编译工程 |
 | 双轨框架 | ESP-IDF 5.3.x 主轨（idf.py 闭环 / 组件模型 / menuconfig / 分区表）；Arduino 副轨（库管理与 2.x→3.x 迁移） |
 | 三芯片适配 | 经典 ESP32 / ESP32-S3 / ESP32-C3 内核外设差异 + 引脚禁区核对（strapping / input-only / flash 占用 / ADC 通道） |
-| 家族边界 | C6/C5/H2/H21/H4/C61/S31/P4 仅声明边界（家族差异表 + 未沉淀标注），不假装支持、不臆造差异 |
+| 家族边界 | C6/C5/H2/H21/H4/C61/S31/P4：按 v6.1.1 源码逐项给出 36 项外设能力 × 13 芯片矩阵、逐芯片 strapping 表与各框架版本下限；未沉淀的功能如实标注，不假装支持、不臆造差异 |
+| IDF 6.x 迁移对照 | `idf-migration-v6.md`：构建 / 系统 / 外设 / 存储 / 配网 / 安全 / 网络 / 无线逐域「旧 → 新」、默认值变化表、迁移顺序、补丁线行为变化（5.4–6.1.1）；坑 #424–465 |
 
 **领域配方**（references 按场景路由）
 
@@ -66,11 +67,11 @@
 | 能力 | 说明 |
 |---|---|
 | 静态纪律检查 | `validate_esp_generated.py` 16 类规则：IRAM_ATTR / FromISR / 临界区方向 / 栈字节 / NVS-before-WiFi / BLE API 入 ISR / 任务回调阻塞 / Arduino loop / MANIFEST 引脚声明核对 / legacy 驱动 API（坑 #101）/ RS-485 DE 时序（坑 #120） |
-| 文档符号核对 | `verify_symbols.py`：50 份领域文档与 SKILL.md 引用的 API 名、Kconfig 名、头文件路径，逐个对照固定提交号的 ESP-IDF v5.3.1 源码树（含 NimBLE / esp-mqtt 子模块和文档引用的托管组件仓库）；有未验证名或失效豁免即失败，豁免必须逐条写理由 |
-| 真实编译 CI | `build.yml`：`espressif/idf:v5.3.1` 容器对示例做 idf.py build（esp32/S3/C3 三目标）+ arduino-cli 1.5.1（core 3.3.12 锁版本）三块板编译；月度 cron 检测上游漂移 |
+| 文档符号核对 | `verify_symbols.py`：52 份领域文档与 SKILL.md 引用的 API 名、Kconfig 名、头文件路径，逐个对照固定提交号的 ESP-IDF v5.3.1 源码树（含 NimBLE / esp-mqtt 子模块和文档引用的托管组件仓库），6.x 迁移对照里的新名字另对 v6.1.1 补核树核对；有未验证名或失效豁免即失败，豁免必须逐条写理由 |
+| 真实编译 CI | `build.yml`：`espressif/idf:v5.3.1` 容器对示例做 idf.py build（esp32/S3/C3 三目标）+ arduino-cli 1.5.1（core 3.3.12 锁版本）三块板编译；月度 cron 检测上游漂移；`idf-v6` job 在 `espressif/idf:v6.1.1` 容器编译同一示例（esp32/S3/C3/C6） |
 | 供应链钉版 | 三个 workflow 的 actions 全部钉 commit SHA（arduino/setup-arduino-cli 的 `@v2` 实为浮动分支，已钉 v2.1.0 提交）；`.gitattributes` 统一行尾；版本见 `CHANGELOG.md` |
 | 引脚声明清单 | 工程主文件头部 `/* === EASYESP MANIFEST V1 === */` 声明块（target/pins），检查器核对声明与代码一致：芯片引脚存在性 / 一脚一功能 / 实际用脚全入表 |
-| 423 条坑清单 | 症状→根因→修法 三列表格：供电 / strapping / 并发 / 网络 / 实战项目 / 传感器 / 语音 AI / 电机控制 / 量产手册 / 教育机器人 / MicroPython 商用工程 / Modbus 主机 / BLE 小程序外设 / POV 风扇屏 / ESP32-CAM 双机小车 / Wi-Fi NAT 中继 / IoT 浇水 / 摄像头 IDF 轨 / 力反馈旋钮 / 多 App 模拟器掌机 / 量产烧录分发 / SPI 屏驱动 / 写字机闭环运动控制 / LTE 短信寻呼机 / 消费云控巴法云 / 以太网 / USB-OTG TinyUSB / ESP-NOW Mesh 组网 FDRS / 量产安全 / Matter Thread / core dump 取证 / 边缘 AI ESP-DL / ESP_PM Light Sleep / esp_console REPL |
+| 465 条坑清单 | 症状→根因→修法 三列表格：供电 / strapping / 并发 / 网络 / 实战项目 / 传感器 / 语音 AI / 电机控制 / 量产手册 / 教育机器人 / MicroPython 商用工程 / Modbus 主机 / BLE 小程序外设 / POV 风扇屏 / ESP32-CAM 双机小车 / Wi-Fi NAT 中继 / IoT 浇水 / 摄像头 IDF 轨 / 力反馈旋钮 / 多 App 模拟器掌机 / 量产烧录分发 / SPI 屏驱动 / 写字机闭环运动控制 / LTE 短信寻呼机 / 消费云控巴法云 / 以太网 / USB-OTG TinyUSB / ESP-NOW Mesh 组网 FDRS / 量产安全 / Matter Thread / core dump 取证 / 边缘 AI ESP-DL / ESP_PM Light Sleep / esp_console REPL / ESP-IDF 6.x 迁移 |
 | 症状速查 | Guru Meditation 转储 / 看门狗 / 复位原因 / WiFi 断连码 → 三步定位法 |
 | 量产就绪 | 内存泄漏与碎片 / 栈水位 / 弱网限流 / OTA 量产铁律 / 量产前 12 项检查清单 |
 | 验证梯度与完成契约 | 文档对齐→静态检查→编译→烧录→启动→功能实测→现场验证七档；交付分项报告改动 / 已跑检查 / 设备动作 / 实测现象 / 假设；烧录 / eFuse 前确认目标并取得授权 |
@@ -81,12 +82,12 @@
 |---|---|
 | `SKILL.md` | 技能主文件：模式路由、六步工作流、11 条硬约束、自检清单、工程原型表（agent 的入口） |
 | `package.json` + `cordis.patch.yml` + `lib/index.js` | DSH 插件包：`dsh.bundle.patch` 注册 skill provider，直接读取根 `SKILL.md`，资源基址为包根（零 npm 依赖、无构建步骤） |
-| `references/` | 50 份知识文档（逐份清单见下方） |
+| `references/` | 52 份知识文档（逐份清单见下方） |
 | `templates/` | `main_idf.c`（IDF 骨架，含 EASYESP MANIFEST V1 引脚声明块）、`main_arduino.ino`（Arduino 骨架）、`sdkconfig.defaults`（配置基线）、`reference-skeleton.md`（references/ 新文档标准骨架，直接复制起步） |
 | `scripts/validate_esp_generated.py` | 纪律检查器：IRAM_ATTR/FromISR/临界区方向/栈字节/NVS-before-WiFi/BLE API 入 ISR/BLE 回调阻塞/Arduino loop/MANIFEST 引脚声明核对等规则，`VIOLATION` 清零才交付；纯 Python 标准库，无第三方依赖 |
 | `scripts/detect_esp_project.py` | 工程探测器（只读）：target/Flash/分区表/OTA/组件依赖/IDF·Arduino·MicroPython 轨/编码/冲突 + validator 命令；输出信封与 embed 的 detect_mcu_project.py 共用 |
 | `scripts/check_eval_answer.py` | 评测答复机械信号检查（与 embed 逐字节同构）：`answer_signals` 子串/竖线备选、`review_signals` 人工复核、`--self-test` |
-| `scripts/verify_symbols.py` | 文档符号核对：references/*.md 与 SKILL.md 的 API 名 / Kconfig 名 / 头文件路径对照 ESP-IDF v5.3.1 源码树；作用域与豁免表在 `scripts/verify_symbols.toml`；exit 0 全通过、1 有未验证名、2 环境问题 |
+| `scripts/verify_symbols.py` | 文档符号核对：references/*.md 与 SKILL.md 的 API 名 / Kconfig 名 / 头文件路径对照 ESP-IDF v5.3.1 源码树（6.x 新名字另对 v6.1.1 补核）；作用域与豁免表在 `scripts/verify_symbols.toml`；exit 0 全通过、1 有未验证名、2 环境问题 |
 | `scripts/fetch_verify_refs.py` | 按钉死的提交号取回核对要用的参考源码树（稀疏检出，约 132 MB）；`--run` 取完直接核对；连不上 GitHub 自动重试，连续 3 棵树都连不上就先停 |
 | `scripts/ci_check.py` | CI 回归：validator 十二样本 + 跨文件 manifest 三目录基线 + 规则级单测 + evals.json 契约 + 检测器单测/冒烟 + 资源表/坑编号/文档计数 + 版本与技能契约断言 + 符号核对器 / 取回脚本单测 |
 | `examples/blink_uart_demo/` | 完整可编译的最小 IDF 工程示例（点灯 + 日志；CI 三目标 idf.py build） |
@@ -94,20 +95,22 @@
 | `tests/bad_sample*.c*` | 故意违规的反例样本（含 BLE、MANIFEST、RS-485 DE 时序、esp_event 阻塞反例），用于检查器自测 |
 | `tests/evals.json` | 技能行为契约（与 embed 同 schema）：10 正例 + 6 负例/边界 + 3 danger（擦除/eFuse/Secure Boot）；`check_eval_answer.py` 按用例判答复信号 |
 | `tests/test_detect_esp_project.py` | 工程探测器单测：target/Flash/分区越界与重叠/target 冲突/Arduino/MicroPython/编码 |
-| `tests/rule_snippets/` + `tests/run_rule_tests.py` | 规则级单测：R1–R15/M1–M6 每条规则一个最小片段，断言命中规则 ID 且无 R0（消息措辞与 RULE_TABLE 失配立即报警） |
+| `tests/rule_snippets/` + `tests/run_rule_tests.py` | 规则级单测：每条规则一个最小片段，断言命中规则 ID 且无 R0（消息措辞与 RULE_TABLE 失配立即报警）；R16 走 `--idf-version` 6 口径，并带「默认 5.3 口径不报 R16」契约 |
+| `tests/test_r16_against_tree.py` | R16 表自检：把检查器里「6.x 已删除 / 已弃用」的旧名逐条对照一份完整 ESP-IDF 源码树（`--idf <源码树>`）——删除项必须 0 命中，弃用项必须带 deprecated 属性或头文件级 `#warning`；CI 的 idf-v6 job 在示例 / 测试 / 检查器有改动时重跑 |
 | `tests/manifest_ok/` `tests/project_conflict/` `tests/target_conflict/` | 跨文件聚合样本：多组件引脚冲突（M5）与 target 冲突（M6）的正反例 |
 | `.github/` | CI 工作流（ci.yml 静态回归 + 文档符号核对、build.yml 真实编译）、流量记录（traffic-record.yml）、Issue 模板（bug 反馈 / 知识沉淀建议） |
 | `ROADMAP.md` | 沉淀进度与下一批主题 |
 | `CONTRIBUTING.md` | 贡献指南：文档规范、validator 纪律、沉淀流程 |
 
 <details>
-<summary><b>references/ 全部 50 份文档</b>（另有 index.md 全量索引；点开清单）</summary>
+<summary><b>references/ 全部 52 份文档</b>（另有 index.md 全量索引；点开清单）</summary>
 
 | 文档 | 内容 |
 |---|---|
-| `index.md` | 全量资源索引（50 份文档 + 模板/脚本/样例/测试的「何时读」细索引，v1.4.0 自 SKILL.md 迁出） |
+| `index.md` | 全量资源索引（52 份文档 + 模板/脚本/样例/测试的「何时读」细索引，v1.4.0 自 SKILL.md 迁出） |
 | `esp-idf-basics.md` | IDF 工程闭环：目录/CMake 组件模型/idf.py 命令/menuconfig/分区表/日志 |
 | `arduino-track.md` | Arduino 副轨：安装/库管理/与 IDF 的 API 映射/适用边界 |
+| `chip-boundary-new-chips.md` | 新芯片能力边界（v6.1.1 源码）：36 项外设能力 × 13 芯片矩阵 / 逐芯片 strapping / 三个框架的版本下限 / 选型规则（源码级，未上板实测） |
 | `chip-family-notes.md` | 三芯片差异：内核/外设/内存/USB/选型速查 |
 | `gpio-pinout-guide.md` | 引脚分配：strapping 禁区/input-only/flash 占用/ADC 通道对照 |
 | `isr-and-concurrency-rules.md` | 中断纪律：IRAM_ATTR/FromISR/临界区方向/volatile/队列 |
@@ -117,6 +120,7 @@
 | `wifi-networking.md` | Wi-Fi 全栈：STA/AP/事件机/ESP-NOW/MQTT/HTTP/OTA 回滚 |
 | `ble-hid-arduino.md` | BLE HID 键盘：初始化序列/报告描述符/断连重广播/2.x-3.x 迁移 |
 | `realtime-control.md` | 实时控制：节拍源/超级循环/IMU 校准/互补滤波/PID/混控/安全状态机 |
+| `idf-migration-v6.md` | ESP-IDF 6.x 迁移对照（v6.1.1 源码树内官方迁移指南转写）：构建 / 系统 / 外设 / 存储 / 配网 / 安全 / 网络 / 无线逐域改法 + 默认值变化 + 迁移顺序 + 补丁线行为变化（5.4–6.1.1）；除 CI 编译的示例外未在 6.x 工具链实测 |
 | `iot-gateway-patterns.md` | IoT 网关：多环境配置/PubSubClient 生产化/命令分发/掉电回放 |
 | `voice-assistant-xiaozhi.md` | 语音 AI 助手（xiaozhi 转写）：安装构建/设备状态机/WebSocket 协议/AFE 音频管线/板级工厂/防变砖 OTA |
 | `sensor-max30102.md` | MAX30102 心率血氧：接线/寄存器初始化序列/FIFO/AMPD 心率/R 比值 SpO2 |
@@ -144,8 +148,8 @@
 | `secure-boot-flash-encryption.md` | 量产安全四件套（esp-idf examples/security + esp_secure_cert_mgr 精读）：Secure Boot V2 签名链/Flash 加密产线命令/NVS 加密两路线/Key Manager RSA-DS/JTAG 三层禁用与 RMA/出厂预配证书 TLV/20 坑 |
 | `production-readiness.md` | 量产工程纪律：内存泄漏与碎片/栈水位/弱网限流/OTA 铁律/低功耗分层/量产前检查清单 |
 | `power-and-sleep.md` | 低功耗：深睡范式/唤醒源/RTC 内存/gpio_hold |
-| `symptom-quickref.md` | 症状速查：Guru Meditation/WDT/复位原因/连接错误码 → 三步定位；症状→坑编号全量映射 #1–423 |
-| `known-pitfalls.md` | 423 条坑清单：供电/strapping/并发/网络/实战项目/传感器/语音 AI/电机控制/量产手册/教育机器人/MicroPython 商用工程/Modbus 主机/BLE 小程序外设/POV 风扇屏/ESP32-CAM 双机小车/Wi-Fi NAT 中继/IoT 浇水/摄像头 IDF 轨/力反馈旋钮/多 App 模拟器掌机/量产烧录分发/SPI 屏驱动/写字机闭环运动控制/LTE 短信寻呼机/消费云控巴法云/以太网/USB-OTG TinyUSB/ESP-NOW Mesh 组网 FDRS/量产安全/Matter Thread/core dump 取证/边缘 AI ESP-DL/ESP_PM Light Sleep/esp_console REPL，症状→根因→修法 |
+| `symptom-quickref.md` | 症状速查：Guru Meditation/WDT/复位原因/连接错误码 → 三步定位；症状→坑编号全量映射 #1–465 |
+| `known-pitfalls.md` | 465 条坑清单：IDF 6.x 迁移/供电/strapping/并发/网络/实战项目/传感器/语音 AI/电机控制/量产手册/教育机器人/MicroPython 商用工程/Modbus 主机/BLE 小程序外设/POV 风扇屏/ESP32-CAM 双机小车/Wi-Fi NAT 中继/IoT 浇水/摄像头 IDF 轨/力反馈旋钮/多 App 模拟器掌机/量产烧录分发/SPI 屏驱动/写字机闭环运动控制/LTE 短信寻呼机/消费云控巴法云/以太网/USB-OTG TinyUSB/ESP-NOW Mesh 组网 FDRS/量产安全/Matter Thread/core dump 取证/边缘 AI ESP-DL/ESP_PM Light Sleep/esp_console REPL，症状→根因→修法 |
 | `self-update.md` | 自更新操作手册：宿主目录定位/junction 解析/clone·skills CLI·DSH 三形态更新命令/验证与版本汇报/失败处置/边界 |
 | `matter-thread.md` | Matter/Thread（esp-matter 精读）：节点/端点/属性创建流程 + C6 Thread 配网 + S3+H2 Bridge 板 + 内存/flash 预算 |
 | `core-dump-forensics.md` | Core Dump 远程取证（espcoredump 精读）：crash 配置 + flash 转存 + 解析 + GDB 联调 + 量产回捞链路 |
@@ -201,9 +205,10 @@ New-Item -ItemType Junction -Path "$env:USERPROFILE\.dsh\skills\easyesp" -Target
 - **检查器自测**：`python scripts/validate_esp_generated.py tests/bad_sample_isr.c tests/bad_sample_task.c tests/bad_sample_ble.cpp tests/manifest_bad_sample.c tests/bad_sample_rs485.c tests/bad_sample_esp_event.c`（应 FAIL），再对 `templates/main_idf.c tests/good_sample_ble.cpp tests/manifest_good_sample.c examples/blink_uart_demo/main/blink_uart_demo.c examples/arduino_blink_uart/arduino_blink_uart.ino`（应 PASS）；结构化输出用 `--format json`（规则 ID/行号/级别）。
 - **改造既有工程**：`python scripts/detect_esp_project.py <目录> --json` 先读出 target / Flash / 分区表 / 组件依赖 / 冲突，再按报告交叉核对。
 - **评测契约**：`python scripts/check_eval_answer.py --self-test`；实跑答复按 `evals/README.md` 的 `<eval_id>.md` 约定判信号。
-- **规则级单测**：`python tests/run_rule_tests.py`（28 例规则 + 2 契约：R1–R15/M1–M6 每条规则一个最小片段）。
+- **规则级单测**：`python tests/run_rule_tests.py`（29 例规则 + 3 契约：每条规则一个最小片段，R16 走 `--idf-version` 6 口径）。
+- **R16 表自检**：`python tests/test_r16_against_tree.py --idf <ESP-IDF 源码树>`（要完整检出；CI 的 idf-v6 job 用容器里的 `$IDF_PATH`，仅 esp32 目标跑一次）。
 - **CI 全量回归**：`python scripts/ci_check.py`（validator 十二样本 + 跨文件三目录 + 规则单测 + 一致性检查，与 GitHub Actions ci.yml 相同；build.yml 另做真实编译）。
-- **文档符号核对**（需联网，首次约 15 分钟）：`python scripts/fetch_verify_refs.py --run`——按钉死的提交号取回 ESP-IDF v5.3.1 与托管组件源码树并核对文档；只取不核去掉 `--run`。
+- **文档符号核对**（需联网；CI runner 上约 20 秒，网络差时本机可能要几十分钟）：`python scripts/fetch_verify_refs.py --run`——按钉死的提交号取回 ESP-IDF v5.3.1、v6.1.1 与托管组件源码树，核对文档后用 v6.1.1 树复核检查器的 R16 表；只取不核去掉 `--run`。
 
 ## 参与贡献
 

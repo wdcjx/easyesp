@@ -5,7 +5,7 @@
 跑法：python tests/test_fetch_verify_refs.py
 覆盖：REFS 表自检、--only 的选取、核对命令行、单文件模式（假下载函数）、
 git 树的取回 / 跳过 / 换基线 / 改检出规则重取 / 缺文件重取 / 本地改动不删 / 外来目录不删、
-子模块树（父目录与嵌套树）。找不到 git 时，用到 git 的用例跳过。
+子模块树（父目录与嵌套树）、--run 之后的 R16 自检。找不到 git 时，用到 git 的用例跳过。
 """
 import base64
 import contextlib
@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from unittest import mock
 
@@ -94,16 +95,29 @@ class RefsTableTest(unittest.TestCase):
         self.assertEqual(len(wheres), len(set(wheres)), "存放位置重复")
         self.assertEqual(len(idfs), 1, "判定基线只能有一份")
         self.assertIs(fr.REFS[0], idfs[0], "esp-idf 必须排第一：第一份 --idf 是判定基线")
+        also = [r for r in fr.REFS if r.role == "idf-also"]
+        self.assertEqual([r.name for r in also], ["esp-idf-v6"], "补核树：ESP-IDF v6.1.1")
+        self.assertNotEqual(also[0].sha, idfs[0].sha, "补核树得是另一个版本")
+        self.assertEqual((also[0].url, also[0].patterns), (idfs[0].url, idfs[0].patterns),
+                         "补核树核的是同一个仓库里同样的文件集")
+        self.assertLess(fr.REFS.index(idfs[0]), fr.REFS.index(also[0]), "基线在前")
+        for r in idfs + also:
+            # 芯片选择（IDF_TARGET_ESP32）与编译器选项（COMPILER_*）定义在仓库根目录的 Kconfig 里
+            self.assertEqual(r.patterns, ("/components/**/*.h", "/components/**/Kconfig*",
+                                          "/Kconfig", "/sdkconfig.rename"),
+                             "头文件 + Kconfig + 根目录的 Kconfig（IDF_TARGET_*、COMPILER_*）+ sdkconfig.rename")
         for r in fr.REFS:
             with self.subTest(ref=r.name):
                 self.assertTrue(fr.is_hex40(r.sha), "提交号不是 40 位小写十六进制")
                 self.assertEqual(r.sha, r.sha.lower())
                 self.assertTrue(r.url.startswith("https://github.com/") and r.url.endswith(".git"), r.url)
-                self.assertIn(r.role, ("idf", "components", "submodule"))
+                self.assertIn(r.role, ("idf", "idf-also", "components", "submodule"))
                 self.assertFalse(r.where.startswith("/") or "\\" in r.where or ".." in r.where.split("/"))
                 if r.role == "submodule":
                     self.assertTrue(r.where.startswith(idfs[0].where + "/"), "子模块树必须放在 esp-idf 目录里面")
                     self.assertEqual(r.patterns, (), "子模块整树检出")
+                elif r.role in ("idf", "idf-also"):
+                    self.assertFalse(r.where.startswith(idfs[0].where + "/"), "esp-idf 整树不能嵌在另一棵里")
                 if r.path:      # 单文件模式
                     self.assertTrue(fr.is_hex40(r.blob), "单文件模式必须有 blob 指纹")
                     self.assertEqual(r.patterns, ())
@@ -128,6 +142,7 @@ class RefsTableTest(unittest.TestCase):
         self.assertEqual([r.name for r in fr.select_refs(["esp-idf"])],
                          ["esp-idf", "esp-nimble", "esp-mqtt"], "选 esp-idf 要连子模块树一起取")
         self.assertEqual([r.name for r in fr.select_refs(["esp-mqtt"])], ["esp-mqtt"])
+        self.assertEqual([r.name for r in fr.select_refs(["esp-idf-v6"])], ["esp-idf-v6"])
         with self.assertRaises(fr.RefError):
             fr.select_refs(["nope"])
 
@@ -135,10 +150,11 @@ class RefsTableTest(unittest.TestCase):
         dest = os.path.join("D:/", "refs")
         argv = fr.build_argv(fr.REFS, dest)
         self.assertEqual(argv[:2], ["--idf", os.path.join(dest, "esp-idf")])
-        self.assertEqual(argv[2::2], ["--components"] * (len(argv) // 2 - 1), "基线之后全是 --components")
+        self.assertEqual(argv[2:4], ["--idf-also", os.path.join(dest, "esp-idf-v6")])
+        self.assertEqual(argv[4::2], ["--components"] * (len(argv) // 2 - 2), "其余全是 --components")
         self.assertEqual(len(argv), 2 * len([r for r in fr.REFS if r.role != "submodule"]),
                          "子模块树在 esp-idf 目录里面，不单独传")
-        self.assertEqual([os.path.basename(p) for p in argv[3::2]],
+        self.assertEqual([os.path.basename(p) for p in argv[5::2]],
                          [r.name for r in fr.REFS if r.role == "components"])
 
     def test_verify_command_quotes_spaces(self):
@@ -663,6 +679,60 @@ class SubmoduleTreeTest(unittest.TestCase):
         self.assertFalse(os.path.exists(self.kid_path), "重取父目录时，旧子模块目录跟着一起没了")
         self.assertEqual(fr.ensure(self.kid, self.dest)[0], "取回")
         self.assertEqual(sh_git(self.sup_path, "status", "--porcelain"), "")
+
+
+# ---------- --run 之后的 R16 自检（不用 git，不联网） ----------
+class R16SelfCheckTest(TempDirCase):
+    def fake(self, code):
+        """顶替 tests/test_r16_against_tree.py 的脚本：把收到的树路径打出来，按 code 退出。"""
+        return write(self.tmp, "fake_r16.py",
+                     "import sys\nsys.stdout.write('TREE=' + sys.argv[2] + '\\n')\nsys.exit(%d)\n" % code)
+
+    def test_runs_against_the_v6_tree(self):
+        out = io.StringIO()
+        with mock.patch.object(fr, "R16_TEST", self.fake(0)), contextlib.redirect_stdout(out):
+            rc = fr.run_r16_selfcheck(["--idf", "a", "--idf-also", "b", "--components", "c"])
+        self.assertEqual(rc, 0)
+        self.assertIn("TREE=b", out.getvalue())
+
+    def test_tree_mismatch_is_a_failure(self):
+        out = io.StringIO()
+        with mock.patch.object(fr, "R16_TEST", self.fake(3)), contextlib.redirect_stdout(out):
+            rc = fr.run_r16_selfcheck(["--idf", "a", "--idf-also", "b"])
+        self.assertEqual(rc, 1)
+        self.assertIn("别改测试", out.getvalue())
+
+    def test_skipped_without_a_v6_tree(self):
+        with mock.patch.object(fr.subprocess, "run", side_effect=AssertionError("不该起子进程")):
+            self.assertEqual(fr.run_r16_selfcheck(["--idf", "a"]), 0)
+
+    def test_skipped_when_the_test_file_is_missing(self):
+        missing = os.path.join(self.tmp, "nope.py")
+        with mock.patch.object(fr, "R16_TEST", missing), \
+                mock.patch.object(fr.subprocess, "run", side_effect=AssertionError("不该起子进程")):
+            self.assertEqual(fr.run_r16_selfcheck(["--idf", "a", "--idf-also", "b"]), 0)
+
+    def run_main(self, code, *extra):
+        """取回和符号核对都换成空的，只看 --run 之后的流程：返回 (退出码, 符号核对收到的参数, 输出)。"""
+        argv_seen = []
+        fake_vs = types.SimpleNamespace(main=lambda argv: argv_seen.append(list(argv)) or 0)
+        out = io.StringIO()
+        with mock.patch.object(fr, "ensure", return_value=("skip", "ok")), \
+                mock.patch.object(fr, "find_git", return_value=None), \
+                mock.patch.dict(sys.modules, {"verify_symbols": fake_vs}), \
+                mock.patch.object(fr, "R16_TEST", self.fake(code)), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            rc = fr.main(["--run", "--dest", self.tmp] + list(extra))
+        return rc, argv_seen[0], out.getvalue()
+
+    def test_main_fails_when_r16_table_disagrees_with_the_tree(self):
+        rc, argv, out = self.run_main(3)
+        v6 = argv[argv.index("--idf-also") + 1]      # 自检用的就是符号核对的补核树
+        self.assertEqual((rc, "TREE=" + v6 in out, "别改测试" in out), (1, True, True))
+
+    def test_main_json_output_skips_the_self_check(self):
+        rc, argv, out = self.run_main(3, "--json")
+        self.assertEqual((rc, argv[-1], out), (0, "--json", ""))
 
 
 if __name__ == "__main__":

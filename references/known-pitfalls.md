@@ -1,7 +1,7 @@
 # 已知坑清单（种子版，按使用逐步实测补充）
 
 > 何时读：编译/烧录/运行出现任何异常症状，按关键词先来本表对号入座；报文→编号映射见 symptom-quickref.md。
-> 状态：知识沉淀（#1–35 对齐官方文档、#82–93 源自用户提供的《ESP32 软件开发避坑手册（量产级）》文档，均未上板实测；**#36–81、#94–223、#227–250 源自已上板工程**（用户提供的真实硬件运行项目，含 MicroPython 商用工程、Modbus 主机库、BLE 小程序外设、POV 风扇屏、ESP32-CAM 双机小车、Wi-Fi NAT 中继路由、IoT 浇水控制器、ESP-IDF 摄像头图传、力反馈旋钮、多 App 模拟器掌机、量产烧录分发包、写字机闭环运动平台与 LTE 短信寻呼机）；#224–226 为 SPI 屏驱动类（文档对齐+库内工程聚合，未逐款复测）；#251–256 消费云控/巴法云源自用户提供的工程（上板状态未核实，坑为源码转写）；#257–266 以太网 RMII/SPI 与 #267–278 USB-OTG/TinyUSB 为 espressif 官方仓库源码精读，#279–300 ESP-NOW Mesh 组网（FDRS）为社区仓库源码精读，#301–320 量产安全类（Secure Boot V2 / Flash Encryption / NVS 加密 / eFuse / RMA）为 esp-idf examples/security 与 esp_secure_cert_mgr 官方源码精读，#322–335 IDF 轨 NimBLE/GATT 为 esp-nimble 官方源码精读，#336–348 ULP 协处理器与 #349–357 经典蓝牙 A2DP 与 #358–373 esp32-camera 驱动为 espressif 官方/组件源码精读，均未上板复测。API/报文对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档）
+> 状态：知识沉淀（#1–35 对齐官方文档、#82–93 源自用户提供的《ESP32 软件开发避坑手册（量产级）》文档，均未上板实测；**#36–81、#94–223、#227–250 源自已上板工程**（用户提供的真实硬件运行项目，含 MicroPython 商用工程、Modbus 主机库、BLE 小程序外设、POV 风扇屏、ESP32-CAM 双机小车、Wi-Fi NAT 中继路由、IoT 浇水控制器、ESP-IDF 摄像头图传、力反馈旋钮、多 App 模拟器掌机、量产烧录分发包、写字机闭环运动平台与 LTE 短信寻呼机）；#224–226 为 SPI 屏驱动类（文档对齐+库内工程聚合，未逐款复测）；#251–256 消费云控/巴法云源自用户提供的工程（上板状态未核实，坑为源码转写）；#257–266 以太网 RMII/SPI 与 #267–278 USB-OTG/TinyUSB 为 espressif 官方仓库源码精读，#279–300 ESP-NOW Mesh 组网（FDRS）为社区仓库源码精读，#301–320 量产安全类（Secure Boot V2 / Flash Encryption / NVS 加密 / eFuse / RMA）为 esp-idf examples/security 与 esp_secure_cert_mgr 官方源码精读，#322–335 IDF 轨 NimBLE/GATT 为 esp-nimble 官方源码精读，#336–348 ULP 协处理器与 #349–357 经典蓝牙 A2DP 与 #358–373 esp32-camera 驱动为 espressif 官方/组件源码精读，均未上板复测；#424–465 ESP-IDF 6.x 迁移类转写自 v6.1.1 源码树内的官方迁移指南与各版本 release notes（5.4–6.1.1），关键条目已对 v6.1.1 头文件与 Kconfig 复核，未在 6.x 工具链下编译实测。API/报文对齐 ESP-IDF 5.3.x / arduino-esp32 3.x 官方文档）
 
 条目格式：`编号. 症状 | 根因 | 修法`（表格呈现）。编号稳定，实测补充只追加不改号。
 
@@ -673,5 +673,54 @@ S），量产一机一密；镜像内不留凭据 |
 | 421 | 量产固件仍有调试后门 | 命令未按编译开关剔除 | `#if CONFIG_ENABLE_DEBUG_CMDS` 包住 |
 | 422 | USB-JTAG 下 console 无输入 | 未关二级 console / 行尾模式错 | 关二级口，用 `esp_console_new_repl_usb_serial_jtag` |
 | 423 | `idf.py monitor` 与 REPL 冲突 | monitor 抢串口 | 用 REPL 时以 `idf.py monitor` 优先，或换口 |
+
+## ESP-IDF 6.x 迁移类（424–465）
+
+从 5.3 升到 5.4 / 5.5 / 6.0 / 6.1 时的编译期与运行期变化。完整对照见 [idf-migration-v6.md](idf-migration-v6.md)。
+
+| # | 症状 | 根因 | 修法 |
+|---|------|------|------|
+| 424 | 5.3 工程在 IDF 6.x 编译报 `driver/adc.h: No such file or directory`（`dac` / `i2s` / `timer` / `pcnt` / `rmt` / `mcpwm` / `sigmadelta` / `temp_sensor` 同理） | 6.0 彻底删除 legacy 驱动，依赖的 HAL 层一并删除 | 换新驱动（`esp_adc/adc_oneshot.h`、`driver/gptimer.h`、`driver/pulse_cnt.h` 等）；别把旧头文件拷进工程 |
+| 425 | `REQUIRES driver` 的工程在 6.x 报 `gpio.h: No such file or directory` | 6.0 起 legacy `driver` 不再连带 18 个 `esp_driver_*` 组件 | 逐个写 `esp_driver_gpio`、`esp_driver_spi` 等依赖 |
+| 426 | I2C 探测设备在线：NACK 分支不再进入 | 6.0 新 I2C master 遇 NACK 返回 `ESP_ERR_INVALID_RESPONSE`（原 `ESP_ERR_INVALID_STATE`） | 两个码都当「无应答」处理；探测用 `i2c_master_probe` |
+| 427 | 多唤醒源设备唤醒后判断错唤醒原因 | `esp_sleep_get_wakeup_cause()` 只返回一个源，6.0 已弃用 | 用 `esp_sleep_get_wakeup_causes()` 位图逐位判断 |
+| 428 | GPIO 深睡唤醒在 6.x 编译报 `esp_deep_sleep_enable_gpio_wakeup` 未声明 | 6.0 API 改名 | `esp_sleep_enable_gpio_wakeup_on_hp_periph_powerdown()`；驱动级用 `gpio_wakeup_enable_on_hp_periph_powerdown_sleep()` |
+| 429 | 自定义 VFS 在 6.x 编译时满屏 `Context pointer-less API is deprecated` 告警；把警告当错误的 CI 因此挂掉 | 无 `ctx` 的回调成员带 deprecated 属性（`vfs/include/esp_vfs.h:71-78`）。6.0 起「默认警告即错误」有例外：v6.1.1 默认带 `-Wno-error=deprecated-declarations`（`tools/cmake/build.cmake:186`），按源码推断只告警、不中断编译（未编译实测）；工程自己加了 `-Werror=deprecated-declarations` 才会直接失败 | 用带 `void *ctx` 的 `_p` 回调 + `ESP_VFS_FLAG_CONTEXT_PTR`，或迁到 `esp_vfs_register_fs()`；临时压掉开 `CONFIG_VFS_SUPPRESS_CTX_DEPRECATION` |
+| 430 | 6.x 链接报 `tcsetattr` / `tcgetattr` undefined reference | 6.0 `CONFIG_VFS_SUPPORT_TERMIOS` 默认关 | menuconfig 打开该选项 |
+| 431 | 升到 6.x 后 flash 擦写期间任务调度 / 队列操作变慢 | FreeRTOS 与 ring buffer 函数默认放 flash（5.3 默认 IRAM） | 确认是时序问题后开 `CONFIG_FREERTOS_IN_IRAM` / `CONFIG_RINGBUF_IN_IRAM` |
+| 432 | 5.3 的 `CONFIG_SPI_MASTER_IN_IRAM=y` 在 6.x 不生效 | 6.0 起该选项依赖 `CONFIG_FREERTOS_IN_IRAM` 且默认 n | 先开 `CONFIG_FREERTOS_IN_IRAM` |
+| 433 | 6.x 上按任务重定向 `stdin/stdout/stderr` 不再生效 | 6.0 默认 libc 改 Picolibc，标准流是全局的 | 日志重定向改 `esp_log_set_vprintf()`；或切回 `CONFIG_LIBC_NEWLIB` |
+| 434 | Release 构建里 `assert(check())` 的副作用消失 | 6.0 `CONFIG_COMPILER_ASSERT_NDEBUG_EVALUATE` 默认 n，定义了 `NDEBUG` 时表达式不求值 | 副作用移出 assert |
+| 435 | 升到 6.x 后全局对象构造顺序与 5.3 相反 | 6.0 `.init_array` 统一按 `__libc_init_array()` 升序（原降序） | 用 `__attribute__((constructor(PRIO)))` 显式定序；靠头插建链表的改尾插 |
+| 436 | 量产烧了 `nvs_keys` 分区，NVS 加密却没按预期工作 | 6.0 起「有 HMAC 外设且开 flash 加密」的芯片默认改 HMAC 密钥保护方案 | 沿用旧方案显式设 `CONFIG_NVS_SEC_KEY_PROTECT_USING_FLASH_ENC=y`；用 HMAC 方案改烧 eFuse HMAC 密钥 |
+| 437 | 6.x 上 `mbedtls_sha256_*` / `mbedtls_md_*` 链接失败；或连老服务端 TLS 握手失败 | Mbed TLS 4.0：legacy crypto API 删除；DHE、无前向保密的 RSA 密钥交换、<250 位曲线删除 | 迁 PSA Crypto；对端换 ECDHE 套件 |
+| 438 | 6.x 上 ESP-ECDSA 旧接口（5.x 的 `ecdsa_alt.h` 里那几个 `esp_ecdsa_*` 函数）未定义；或 HMAC / DS 新代码照 5.x 教程直接调 `esp_hmac_calculate()` / `esp_ds_sign()` | 硬件加密外设的官方接口改走 PSA 驱动。已核 6.1.1：ECDSA 旧接口连同 `ecdsa_alt.h` 一起删除（5.3.1 的声明在 `components/mbedtls/port/include/ecdsa/ecdsa_alt.h`）；`esp_hmac_calculate()`、`esp_ds_sign()` **仍在**（头文件移到 `esp_security/include/`，没标弃用），旧代码能编译，只是不再是推荐路径 | 新代码用 `esp_hmac_opaque_key_t` / `esp_rsa_ds_opaque_key_t` + `psa_import_key()`（官方迁移指南写法）；旧调用可先保留 |
+| 439 | 以太网工程在 6.x 报 `esp_eth_mac_new_w5500` 未声明，或 `CONFIG_ETH_RMII_CLK_INPUT` 不存在 | 6.0 PHY / SPI 网卡驱动外移到组件库，RMII 时钟 Kconfig 删除 | `idf.py add-dependency "espressif/w5500"` 等对应组件；RMII 时钟改在 `eth_esp32_emac_config_t.clock_config.rmii` 里配 |
+| 440 | `esp_wifi_init()` 第二次调用返回 `ESP_ERR_INVALID_STATE`（5.3 返回 `ESP_OK`） | 6.0 行为变更：重复初始化直接报错 | 整个工程只初始化一次 Wi-Fi，其余模块用 `esp_wifi_start/stop` |
+| 441 | 升到 5.5+ 后 ESP-NOW 发送回调签名不匹配 | 回调参数改为 `const esp_now_send_info_t *tx_info` | 回调里用 `tx_info->des_addr` |
+| 442 | ESP-NOW 设置速率报 `esp_wifi_config_espnow_rate` 未声明 | 6.0 删除 | `esp_now_set_peer_rate_config(peer_addr, &config)` |
+| 443 | 6.x 上 `cJSON.h` / `mqtt_client.h` / `wifi_provisioning.h` 找不到 | 组件外移：`json`、`mqtt`、`wifi_provisioning`（改名 `network_provisioning`）、`usb`、`touch_element` | `idf.py add-dependency` 加对应组件；配网 API `wifi_prov_*` 改 `network_prov_*`，其余 API 不变 |
+| 444 | 6.x 编译报 `xTaskGetAffinity` / `xTaskGetIdleTaskHandleForCPU` / `xQueueGenericReceive` 未定义 | 6.0 删除 FreeRTOS 兼容函数。已核 6.1.1：`task.h`、`queue.h`、`idf_additions.h`、`portmacro.h` 都没有旧名。别误判：`vTaskDelayUntil` **没删**，`task.h:899–907` 仍是兼容宏 | `xTaskGetCoreID`、`…HandleForCore`、`xQueueReceive`；`pxTaskGetStackStart` 已弃用，改 `xTaskGetStackStart` |
+| 445 | 6.1 上 `idf.py flash` 后新片 / 擦过的片运行异常 | 6.1 默认快速重烧，只写与上次不同的区 | 新片、空片用 `idf.py flash -a` 全量烧录 |
+| 446 | `idf.py efuse …` 报错要求端口 | 6.0 eFuse 命令必须指定 `--port` / `ESPPORT` | 显式指定端口；eFuse 不可逆，烧前核对参数 |
+| 447 | 升到 6.x 后编码器 / 脉冲计数乱跳 | 新 PCNT 驱动不再自动配置输入脚上下拉，悬空输入引入干扰 | 输入脚加外部上拉或 `gpio_set_pull_mode()` |
+| 448 | 升到 5.4.3+ 后重连逻辑里改 Wi-Fi 配置失败，返回 `ESP_ERR_WIFI_STATE` | `esp_wifi_set_config()` 在 STA 正在连接时直接返回该错误码 | 连接过程中不改配置；要改先 `esp_wifi_disconnect()`，在 `WIFI_EVENT_STA_DISCONNECTED` 里再设 |
+| 449 | 升到 5.4.1+ 后串口定长帧读到半帧 | UART VFS 的 `read()` 等到第一个字节后只返回当下可读的字节数，不再等凑满 `size` | 定长帧用 `uart_read_bytes()` 并检查返回长度；用 `read()` 就循环读到够 |
+| 450 | 升到 5.4.5+ 后 `esp_timer_restart()` 返回 `ESP_ERR_INVALID_STATE` | 定时器已过期或未运行时不能 restart | 检查返回值；已停止的定时器用 `esp_timer_start_periodic()` / `esp_timer_start_once()` 重新启动 |
+| 451 | 6.x 编译报 `IP_EVENT_AP_STAIPASSIGNED` 弃用（告警即错误） | 6.0 改名 `IP_EVENT_ASSIGNED_IP_TO_CLIENT`，旧名是 deprecated 别名 | 全局替换为新事件名 |
+| 452 | 6.x 编译报 `WIFI_BAND_2G_5G` 未定义 | 5.4 起从 `wifi_band_t` 删除，只剩 `WIFI_BAND_2G` / `WIFI_BAND_5G` | 按频段分别配置 |
+| 453 | 用 SPIRAM 的工程卡死后要等约 0.8 s 才报 `Interrupt wdt timeout on CPU0` | 启用 SPIRAM 的配置里中断看门狗默认超时改为 800 ms（原 300 ms） | 按触发时间判断卡死位置的排障要改；要旧节奏就显式配 `CONFIG_ESP_INT_WDT_TIMEOUT_MS` |
+| 454 | `esp_https_ota()` 用 `http://` 地址直接失败 | `CONFIG_ESP_HTTPS_OTA_ALLOW_HTTP` 默认 n，明文 URL 被拒 | 换 HTTPS；仅测试版打开该选项 |
+| 455 | 旧版（< 3.0）ESP32-P4 烧入 6.x 固件后启动异常 | 6.0 起默认按 rev ≥ 3.0 编译 | sdkconfig 加 `CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y` |
+| 456 | 靠 `sdmmc_host_init()` 返回码判断初始化状态的 SD 热插拔逻辑走错分支 | 已初始化时不再返回 `ESP_ERR_INVALID_STATE`，改返回 `ESP_OK`（release notes 5.4） | 自己记录初始化状态，不靠返回码 |
+| 457 | SPI 外设初始化失败，日志提示 `intr_flags` 非法 | 5.4.4 起 SPI master / slave 不再接受 `ESP_INTR_FLAG_SHARED`（release notes） | `intr_flags` 去掉该标志 |
+| 458 | 带预置参数分区的固件挂载只读 NVS 失败 | 5.5 起小于 0x3000 的只读 NVS 分区必须在分区表 CSV 标 `readonly`（release notes） | CSV 该行加 `readonly` |
+| 459 | 自写 MbedTLS 握手的客户端报证书校验失败 | 5.4.2 起，直接用 MbedTLS 校验服务器证书前必须调 `mbedtls_ssl_set_hostname()`；走 esp-tls 层不受影响（release notes） | 握手前补 `mbedtls_ssl_set_hostname()`，或改用 esp-tls |
+| 460 | OTA 升到 6.0.2+ 后读不到 PSA 持久密钥 | ECDSA / HMAC opaque key 的持久存储格式改为扁平结构，旧密钥要重新导入（release notes） | 升级流程里重新写入密钥 |
+| 461 | NimBLE 工程编译报 `link_estab`、`min`、`max` 未定义 | 5.5 删除 `BLE_GAP_EVENT_LINK_ESTAB` 与 `link_estab` 结构体；5.4 起 `os.h` 不再定义 `min` / `max`（release notes） | 改用 `BLE_GAP_EVENT_CONNECT`；用到 `min` / `max` 的文件自己定义 |
+| 462 | 经典蓝牙改名编译不过，或 GATT 属性值写满 512 字节被截 | `esp_bt_dev_set_device_name` 等弃用（6.0）；属性值最大长度提到 517（5.5）（release notes） | 改用 `esp_bt_gap_set_device_name` / `esp_bt_gap_get_device_name`；按 517 重算缓冲区 |
+| 463 | C5 / P4 / S31 工程编译报 `key_mgr` 组件找不到 | 6.1.1 移除这三块芯片的 Key Manager（release notes） | 升级前确认目标芯片是否支持；改用芯片的硬件加密外设或 PSA 接口 |
+| 464 | ESP-NOW 发 251–1470 字节，一端发得出一端收不到 | v2.0 单帧上限 `ESP_NOW_MAX_DATA_LEN_V2` = 1470，v1.0 仍为 250；v1.0 设备收到超长帧会截断或丢弃 | 两端都为 v2.0（`esp_now_get_version()` 确认）；否则控制在 250 字节以内 |
+| 465 | 5.3 的 CAN 代码升到 ESP-IDF 6.x：以为 `driver/twai.h` 旧驱动被删了，急着重写；反过来，在 ESP32-C5 / H4 / S31 上编译又报 `undefined reference to 'twai_driver_install'` | **旧驱动没删，只是弃用**：v6.1.1 的 `driver/twai.h` 整份包在 `#if !CONFIG_TWAI_SUPPRESS_DEPRECATE_WARN` + `#warning` 里，`twai.c` 只在 `CONFIG_SOC_TWAI_SUPPORTED AND NOT CONFIG_SOC_TWAI_FD_SUPPORTED` 时编译（已核源码）。把「弃用」当成「已删除」的来源是只看指南标题（5.5 → 6.0）就默认删干净了：5.5 指南写的是 legacy 仍可用，6.0 指南写的是不推荐、可压警告 | 不用重写：先原样编译，不想看警告就开 `CONFIG_TWAI_SUPPRESS_DEPRECATE_WARN`；C5 / H4 / S31 必须迁到 `esp_twai.h` 节点驱动（新旧驱动不能混用）。方法：迁移清单里每一项都落到目标版本的头文件上核对（搜声明 + Kconfig），别用二手结论——`tests/test_r16_against_tree.py` 对检查器 R16 表这样复核，第一次跑就查出 3 条写错（TWAI 并未删除、`esp_sleep_enable_ext1_wakeup` 没有弃用属性、`twai_driver_delete` 从来不存在） |
 
 使用约定：新坑追加编号＋症状原文，标注「未实测/已实测」；实测后把「以官方文档为准」替换为实测值。

@@ -2,6 +2,28 @@
 
 格式：面向技能使用者与贡献者的变更摘要；工程级细节见 ROADMAP.md 各轮沉淀表。
 
+## 1.8.0（2026-12-20）
+
+### ESP-IDF 6.x 迁移对照与新芯片边界
+
+- 新增 `references/idf-migration-v6.md`：5.3 → 5.4 / 5.5 / 6.0 / 6.1 的逐域「旧 → 新」改法（构建 / 系统 /
+  外设 / 存储 / 配网 / 安全 / 网络 / 无线）、默认值变化表、迁移顺序。依据 v6.1.1 源码树内的 32 份官方迁移
+  指南转写，关键条目对 v6.1.1 头文件与 Kconfig 复核；修法代码未逐条编译，未上板。
+- 新增 `references/chip-boundary-new-chips.md`：C5 / C6 / C61 / H2 / H21 / H4 / P4 / S31 的能力矩阵（取自
+  v5.3.1 与 v6.1.1 的 `soc_caps.h`）、目标归属、strapping 引脚，以及把基线芯片的配方搬过去之前要降级的地方。
+- 检查器新增 R16 与 `--idf-version`：主版本 ≥ 6 时加查 30 个已删除、5 个已弃用的旧名（默认 5.3 口径不报）；
+  `detect_esp_project.py` 从 sdkconfig 的 `CONFIG_IDF_INIT_VERSION` 读出初始版本并自动带上该参数。
+- 新增 `tests/test_r16_against_tree.py`：把 R16 表逐条对照一份完整 ESP-IDF 源码树复核。CI 新增 idf-v6 job
+  （`espressif/idf:v6.1.1` 容器：先跑这项自检，再把同一示例编到 ESP32 / S3 / C3 / C6），在示例、测试或
+  检查器有改动时触发。首次复核查出并改正 3 条：legacy TWAI 驱动在 6.x 是弃用而不是删除（C5 / H4 / S31 除外，
+  这三块不编译 `twai.c`）、`esp_sleep_enable_ext1_wakeup` 没有弃用属性、表里有一个从未存在的函数名。
+- 文档符号核对加补核树：`verify_symbols.py --idf-also` 用 v6.1.1 作第二棵树，迁移对照里的 6.x 新名字从此有符号级核对
+  （基线 v5.3.1 核不上、这棵树核上算通过，单列「补核」清单）。新纳入核对的对象还有仓库根目录 Kconfig 里的芯片选择与
+  编译器选项、组件目录名（`REQUIRES` 里写的）、`components/` 开头的完整头文件路径。第一次全量核对查出迁移对照与
+  坑清单里 9 个写错的 API 名（如 esp_ds_ctx_t 应为 `esp_ds_context_t`、esp_timer_start() 不存在），已对照源码树改正；
+  其中 2 处是 6.0 迁移指南原文不准，文中已注明。`fetch_verify_refs.py --run` 核完符号后，再用 v6.1.1 树跑一遍 R16 自检。
+- 坑清单 #424–465（新增 42 条）；README / SKILL / 索引 / 症状速查同步。
+
 ## 1.7.2（2026-12-16）
 
 ### 文档符号对照固定版本源码
